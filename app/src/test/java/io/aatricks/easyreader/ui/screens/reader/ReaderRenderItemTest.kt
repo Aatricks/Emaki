@@ -166,4 +166,37 @@ class ReaderRenderItemTest {
     fun `webtoon url still wins for a short image-only chapter`() {
         assertTrue(isManhwaLayout(chapter("http://webtoon.example.com/ch1", images = 2, texts = 0)))
     }
+
+    @Test
+    fun `an image that only gains its dimensions keeps the list position`() {
+        fun contentWith(width: Int, height: Int) = ChapterContent(
+            url = "http://example.com/ch1",
+            paragraphs = listOf(
+                ContentElement.Image(url = "file:/a.gif", altText = "", width = width, height = height),
+                ContentElement.Text("End of chapter")
+            )
+        )
+        val before = buildReaderRenderItems(contentWith(0, 0), isManhwa = true, screenWidthPx = 1000)
+        val after = buildReaderRenderItems(contentWith(1000, 1500), isManhwa = true, screenWidthPx = 1000)
+
+        assertFalse(before == after)
+        assertTrue(renderPositionSurvives(before, after, 0))
+        assertTrue(renderPositionSurvives(before, after, 1))
+    }
+
+    @Test
+    fun `an image that becomes tiled does not keep the list position`() {
+        fun contentWith(width: Int, height: Int) = ChapterContent(
+            url = "http://example.com/ch1",
+            paragraphs = listOf(
+                ContentElement.Image(url = "file:/a.gif", altText = "", width = width, height = height),
+                ContentElement.Text("End of chapter")
+            )
+        )
+        val before = buildReaderRenderItems(contentWith(0, 0), isManhwa = true, screenWidthPx = 1000)
+        val after = buildReaderRenderItems(contentWith(1000, 25000), isManhwa = true, screenWidthPx = 1000)
+
+        assertFalse(renderPositionSurvives(before, after, 0))
+        assertFalse(renderPositionSurvives(before, after, 1))
+    }
 }

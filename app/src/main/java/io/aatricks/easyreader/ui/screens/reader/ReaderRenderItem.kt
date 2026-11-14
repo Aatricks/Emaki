@@ -121,6 +121,17 @@ private fun tiledRenderPosition(firstRenderIndex: Int, tileCount: Int, sourceOff
     return (firstRenderIndex + targetTileIndex) to (clampedFraction * tileCount - targetTileIndex)
 }
 
+// The list tracks its position by item key, so a rebuild that leaves the same key at the same
+// index needs no scroll. A programmatic scroll there only cancels a fling in progress.
+internal fun renderPositionSurvives(
+    previous: List<ReaderRenderItem>,
+    current: List<ReaderRenderItem>,
+    renderIndex: Int
+): Boolean {
+    val previousKey = previous.getOrNull(renderIndex)?.key
+    return previousKey != null && previousKey == current.getOrNull(renderIndex)?.key
+}
+
 internal fun findSourcePositionForRender(
     renderItems: List<ReaderRenderItem>,
     renderIndex: Int,

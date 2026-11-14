@@ -94,6 +94,7 @@ import io.aatricks.easyreader.ui.screens.reader.ScrollingReaderState
 import io.aatricks.easyreader.ui.screens.reader.buildReaderRenderItems
 import io.aatricks.easyreader.ui.screens.reader.findRenderIndexForSource
 import io.aatricks.easyreader.ui.screens.reader.findSourcePositionForRender
+import io.aatricks.easyreader.ui.screens.reader.renderPositionSurvives
 import io.aatricks.easyreader.ui.screens.reader.isManhwaLayout
 import io.aatricks.easyreader.ui.screens.reader.resolveReaderTapAction
 import io.aatricks.easyreader.ui.screens.reader.scrollingReaderView
@@ -247,6 +248,10 @@ internal fun ContentArea(
     LaunchedEffect(renderItems) {
         if (renderItems == positionedRenderItems) return@LaunchedEffect
         val previousIndex = listState.firstVisibleItemIndex
+        if (renderPositionSurvives(positionedRenderItems, renderItems, previousIndex)) {
+            positionedRenderItems = renderItems
+            return@LaunchedEffect
+        }
         val previousSize = listState.layoutInfo.visibleItemsInfo
             .firstOrNull { it.index == previousIndex }
             ?.size
