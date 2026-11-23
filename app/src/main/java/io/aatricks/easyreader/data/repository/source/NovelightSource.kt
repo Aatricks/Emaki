@@ -334,6 +334,7 @@ class NovelightSource @Inject constructor(
 
     private fun ajaxGet(url: String): String = when (val result = ajaxFetch(url)) {
         is FetchResult.Body -> result.text
-        else -> throw IOException("Unexpected response for $url")
+        is FetchResult.Retryable -> throw result.cause ?: IOException("Unexpected response for $url")
+        FetchResult.Gated -> throw IOException("Unexpected response for $url")
     }
 }
