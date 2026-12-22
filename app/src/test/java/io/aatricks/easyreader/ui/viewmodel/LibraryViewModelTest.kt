@@ -488,6 +488,31 @@ class LibraryViewModelTest {
     }
 
     @Test
+    fun `addChapters queues the saved asura row when the site changed its link token`() = runTest {
+        val saved = LibraryItem(
+            id = "saved",
+            title = "Chapter 5",
+            url = "https://asurascans.com/comics/breakers-030ff47a/chapter/5",
+            baseTitle = "Breakers"
+        )
+        val queue = RecordingChapterDownloadQueue()
+        val activeViewModel = LibraryViewModel(libraryRepository, contentRepository, exploreRepository, queue, reconciler)
+        whenever(libraryRepository.getItemByUrl(any())).thenReturn(null)
+        whenever(libraryRepository.getAllItemsSnapshot()).thenReturn(listOf(saved))
+
+        activeViewModel.addChapters(
+            chapters = listOf(ChapterInfo("Chapter 5", "https://asurascans.com/comics/breakers-6e0e08db/chapter/5")),
+            baseTitle = "Breakers",
+            baseNovelUrl = "https://asurascans.com/comics/breakers-6e0e08db",
+            sourceName = "Asura Scans"
+        )
+        advanceUntilIdle()
+
+        verify(libraryRepository, never()).addItem(any(), any(), any(), any(), any(), any(), any(), any(), any())
+        assertEquals(listOf(RecordedEnqueue(saved.url, replaceExisting = false)), queue.enqueued)
+    }
+
+    @Test
     fun `addChapters queues existing non-downloaded chapter without adding duplicate item`() = runTest {
         val chapter = ChapterInfo("Chapter 12", "https://example.com/novel/chapter-12")
         val existingItem = LibraryItem(

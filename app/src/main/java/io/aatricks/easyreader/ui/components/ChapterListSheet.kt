@@ -137,8 +137,9 @@ fun ChapterListSheet(
             downloadFailures.mapTo(mutableSetOf()) { chapterMatchKey(it) }
         }
 
-        LaunchedEffect(allChapters) {
-            libraryViewModel.refreshChapterCacheStates(allChapters.map { it.url })
+        val storedUrls = remember(allChapters, group) { allChapters.map { group.find(it.url)?.url ?: it.url } }
+        LaunchedEffect(storedUrls) {
+            libraryViewModel.refreshChapterCacheStates(storedUrls)
         }
 
         LaunchedEffect(filteredChapters, uiState.content?.url) {
@@ -306,7 +307,8 @@ fun ChapterListSheet(
                         val isCurrent = row.isCurrent
                         val resolvedKind = chapterCacheStatusKind(
                             isCurrent = isCurrent,
-                            cacheState = cacheStates[chapter.url],
+                            // Keyed like the offline store: by the library row's own URL, not the list's.
+                            cacheState = cacheStates[libraryItem?.url ?: chapter.url],
                             isInLibrary = libraryItem != null,
                             isDownloaded = row.isDownloaded
                         )

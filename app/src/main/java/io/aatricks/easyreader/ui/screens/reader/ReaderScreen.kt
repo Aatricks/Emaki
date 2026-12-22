@@ -345,8 +345,9 @@ internal fun brightnessOverlayAlpha(brightness: Float): Float =
 @Composable
 internal fun CloudflareDialog(
     url: String,
+    remaining: List<String>,
     onDismiss: () -> Unit,
-    onPageOpened: (shownUrl: String?, html: String) -> Unit
+    onPageRead: (shownUrl: String?, html: String, isDone: Boolean) -> Unit
 ): Unit {
     val context = LocalContext.current
     var webViewError by remember { mutableStateOf<String?>(null) }
@@ -439,6 +440,13 @@ internal fun CloudflareDialog(
                                         return !WebViewUtils.shouldAllowCloudflareNavigation(navUrl, expectedHost)
                                     }
 
+                                    // Every page the user goes through is kept, not only the last.
+                                    override fun onPageFinished(view: WebView, finishedUrl: String?) {
+                                        WebViewUtils.readPageHtml(view) { html ->
+                                            onPageRead(finishedUrl, html, false)
+                                        }
+                                    }
+
                                     override fun onReceivedError(
                                         view: WebView?,
                                         request: android.webkit.WebResourceRequest?,
@@ -477,7 +485,11 @@ internal fun CloudflareDialog(
                     horizontalArrangement = Arrangement.spacedBy(EasyReaderSpacing.xs),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(
+                    if (remaining.isNotEmpty()) {
+                        TextButton(onClick = { internalWebView?.loadUrl(remaining.first()) }) {
+                            Text(stringResource(R.string.human_check_next, remaining.size))
+                        }
+                    } else TextButton(
                         onClick = {
                             runCatching {
                                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
@@ -499,7 +511,7 @@ internal fun CloudflareDialog(
                     Button(
                         onClick = {
                             internalWebView?.let { view ->
-                                WebViewUtils.readPageHtml(view) { html -> onPageOpened(view.url, html) }
+                                WebViewUtils.readPageHtml(view) { html -> onPageRead(view.url, html, true) }
                             }
                         },
                         shape = RoundedCornerShape(8.dp)

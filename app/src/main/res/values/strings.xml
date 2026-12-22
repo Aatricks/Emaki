@@ -407,8 +407,10 @@
 
     <!-- Reader Screen -->
     <string name="reader_cloudflare_title">Open the page yourself</string>
-    <string name="reader_cloudflare_body">This site blocks the app. Wait for the page, then tap Done.</string>
+    <string name="reader_cloudflare_body">This site blocks the app. Each page you open here is kept, so you can open several chapters. Then tap Done.</string>
     <string name="human_check_needed">%1$s blocked the app. Open the page to see new chapters.</string>
+    <string name="human_check_downloads">%1$s blocked your downloads. Open the pages to finish them.</string>
+    <string name="human_check_next">Next (%1$d)</string>
     <string name="human_check_open">Open page</string>
     <string name="reader_webview_error">Error: %1$s</string>
     <string name="reader_reload">Reload</string>

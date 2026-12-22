@@ -15,6 +15,7 @@ import io.aatricks.easyreader.data.repository.ContentRepository
 import io.aatricks.easyreader.data.repository.DownloadStatusReconciler
 import io.aatricks.easyreader.data.repository.ExploreRepository
 import io.aatricks.easyreader.data.repository.LibraryRepository
+import io.aatricks.easyreader.data.repository.findChapterItem
 import io.aatricks.easyreader.ui.UiText
 import io.aatricks.easyreader.util.TextUtils
 import io.aatricks.easyreader.util.normalizeChapterList
@@ -395,7 +396,7 @@ class LibraryViewModel @Inject constructor(
             var failedToQueueAny = false
             chapters.forEach { chapter ->
                 runCatching {
-                    repository.getItemByUrl(chapter.url)
+                    repository.findChapterItem(chapter.url)
                         ?: repository.addItem(
                             title = chapter.title,
                             url = chapter.url,
@@ -407,8 +408,8 @@ class LibraryViewModel @Inject constructor(
                             baseNovelUrl = baseNovelUrl,
                             sourceName = sourceName
                         )
-                }.onSuccess {
-                    val success = downloadStates.markPendingAndEnqueue(chapter.url)
+                }.onSuccess { item ->
+                    val success = downloadStates.markPendingAndEnqueue(item.url)
                     if (!success) {
                         failedToQueueAny = true
                     }

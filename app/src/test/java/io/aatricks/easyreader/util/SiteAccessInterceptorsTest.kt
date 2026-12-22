@@ -13,11 +13,13 @@ import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
+import java.nio.file.Files
 
 class SiteAccessInterceptorsTest {
 
     private val sent = mutableListOf<Request>()
-    private val gate = HumanCheckGate()
+    private val pagesDir = Files.createTempDirectory("opened-pages").toFile()
+    private val gate = HumanCheckGate(pagesDir)
 
     private fun Interceptor.run(url: String, respond: Response.Builder.(Request) -> Response.Builder): Response {
         val chain = mock<Interceptor.Chain>()
@@ -60,7 +62,7 @@ class SiteAccessInterceptorsTest {
     @Test
     fun `the page the user opened answers the refused request exactly once`() {
         refuse(SERIES)
-        gate.onPageOpened(SERIES, "https://asurascans.com/comics/breakers-6e0e08db", "<html>live</html>")
+        gate.onPageOpened(SERIES, LIVE_SERIES, "<html>live</html>")
         assertNull(gate.blockedUrl.value)
 
         val response = gate.run(SERIES) { this }
@@ -69,6 +71,26 @@ class SiteAccessInterceptorsTest {
 
         gate.run(SERIES) { this }
         assertEquals(2, sent.size)
+    }
+
+    @Test
+    fun `chapters opened in a row are kept for later even after a restart`() {
+        listOf(5, 6).forEach { gate.onPageOpened(SERIES, "$LIVE_SERIES/chapter/$it", "<html>$it</html>") }
+        pagesDir.listFiles().orEmpty().forEach { it.setLastModified(0L) }
+
+        val restarted = HumanCheckGate(pagesDir)
+        listOf(5, 6).forEach {
+            assertEquals("<html>$it</html>", restarted.run("$SERIES/chapter/$it") { this }.body.string())
+        }
+        assertTrue(sent.isEmpty())
+    }
+
+    @Test
+    fun `an old series page is not used`() {
+        gate.onPageOpened(SERIES, LIVE_SERIES, "<html>old</html>")
+        pagesDir.listFiles().orEmpty().forEach { it.setLastModified(0L) }
+        gate.run(SERIES) { this }
+        assertEquals(1, sent.size)
     }
 
     @Test
@@ -96,5 +118,6 @@ class SiteAccessInterceptorsTest {
 
     private companion object {
         const val SERIES = "https://asurascans.com/comics/breakers-030ff47a"
+        const val LIVE_SERIES = "https://asurascans.com/comics/breakers-6e0e08db"
     }
 }

@@ -57,7 +57,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import io.aatricks.easyreader.data.local.PreferencesManager
 import io.aatricks.easyreader.ui.components.ExploreAccessCheck
 import io.aatricks.easyreader.ui.components.HumanCheckHost
+import io.aatricks.easyreader.ui.components.HumanCheckPrompt
 import io.aatricks.easyreader.ui.components.ReaderAccessCheck
+import io.aatricks.easyreader.ui.components.rememberRefusedDownloads
 import io.aatricks.easyreader.ui.components.resumeAfterPageOpened
 import io.aatricks.easyreader.ui.components.appUpdateHandler
 import io.aatricks.easyreader.ui.viewmodel.ExploreViewModel
@@ -164,10 +166,14 @@ class MainActivity : ComponentActivity() {
 
                 var humanCheckUrl by rememberSaveable { mutableStateOf<String?>(null) }
                 var humanChecksDone by remember { mutableIntStateOf(0) }
+                val refusedDownloads = rememberRefusedDownloads(humanCheckGate) { libraryViewModel }
+                HumanCheckPrompt(humanCheckGate, refusedDownloads, humanCheckUrl, rootSnackbarHostState) {
+                    humanCheckUrl = it
+                }
                 HumanCheckHost(
                     gate = humanCheckGate,
+                    refused = refusedDownloads,
                     checkUrl = humanCheckUrl,
-                    snackbarHostState = rootSnackbarHostState,
                     onCheckUrlChange = { humanCheckUrl = it },
                     onPageOpened = { url ->
                         humanChecksDone++
