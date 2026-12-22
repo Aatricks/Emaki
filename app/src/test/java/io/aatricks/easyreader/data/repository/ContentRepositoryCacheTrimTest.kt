@@ -9,6 +9,8 @@ import io.aatricks.easyreader.data.repository.content.EpubContentLoader
 import io.aatricks.easyreader.data.repository.content.LocalContentLoader
 import io.aatricks.easyreader.data.repository.content.PdfContentLoader
 import io.aatricks.easyreader.data.repository.content.WebContentLoader
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
 import org.junit.Before
@@ -49,6 +51,7 @@ class ContentRepositoryCacheTrimTest {
             context = context,
             okHttpClient = okHttpClient
         )
+        repository.trimScope = CoroutineScope(Dispatchers.Unconfined)
     }
 
     @Test

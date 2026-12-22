@@ -10,9 +10,12 @@ import io.aatricks.easyreader.util.rethrowCancellation
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -57,6 +60,10 @@ class ContentRepository @Inject constructor(
     private data class InspectMemo(val result: PrefetchResult, val storedAt: Long)
     private val inspectMemo = java.util.concurrent.ConcurrentHashMap<String, InspectMemo>()
     private val lastCacheTrimAtMs = AtomicLong(0L)
+
+    // Trimming walks up to a gigabyte of cache files. The first load after launch always lands
+    // outside the throttle interval, so running it inline held the opening chapter back.
+    internal var trimScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     private val userDownloadsInFlight = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
@@ -604,6 +611,10 @@ class ContentRepository @Inject constructor(
         } else {
             lastCacheTrimAtMs.set(now)
         }
+        if (force) trimAllCaches() else trimScope.launch { runCatching { trimAllCaches() } }
+    }
+
+    private fun trimAllCaches() {
         webLoader.trimCaches(
             maxHtmlBytes = MAX_HTML_CACHE_BYTES,
             maxMediaBytes = MAX_MEDIA_CACHE_BYTES

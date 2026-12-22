@@ -255,9 +255,9 @@ class WebOfflineChapterStore @Inject constructor(
         val resolvedFiles = manifest.images.associate { record ->
             record.url to fileFor(url, record.fileName)
         }
-        val validationResults = manifest.images.associate { record ->
-            record.url to isImagePresent(resolvedFiles.getValue(record.url), record, deepValidation)
-        }
+        val validationResults = manifest.images.map { record ->
+            async { record.url to isImagePresent(resolvedFiles.getValue(record.url), record, deepValidation) }
+        }.awaitAll().toMap()
         val onDisk = validationResults.values.count { it }
         val accountedPermanent = manifest.images.count { record ->
             record.url in fresh && validationResults[record.url] != true
