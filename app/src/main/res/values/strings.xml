@@ -407,8 +407,10 @@
     <string name="summary_generate">Generate summary</string>
 
     <!-- Reader Screen -->
-    <string name="reader_cloudflare_title">Network access required</string>
-    <string name="reader_cloudflare_body">Solve the challenge or login below</string>
+    <string name="reader_cloudflare_title">Open the page yourself</string>
+    <string name="reader_cloudflare_body">This site blocks the app. Wait for the page, then tap Done.</string>
+    <string name="human_check_needed">%1$s blocked the app. Open the page to see new chapters.</string>
+    <string name="human_check_open">Open page</string>
     <string name="reader_webview_error">Error: %1$s</string>
     <string name="reader_reload">Reload</string>
     <string name="reader_open_in_browser">Open in Browser</string>

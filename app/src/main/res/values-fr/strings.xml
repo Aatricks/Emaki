@@ -416,8 +416,10 @@
     <string name="summary_generate">Générer un résumé</string>
 
     <!-- Reader Screen -->
-    <string name="reader_cloudflare_title">Accès réseau requis</string>
-    <string name="reader_cloudflare_body">Résolvez le test ou connectez-vous ci-dessous</string>
+    <string name="reader_cloudflare_title">Ouvrez la page vous-même</string>
+    <string name="reader_cloudflare_body">Ce site bloque l’application. Attendez la page, puis touchez Terminé.</string>
+    <string name="human_check_needed">%1$s a bloqué l’application. Ouvrez la page pour voir les nouveaux chapitres.</string>
+    <string name="human_check_open">Ouvrir la page</string>
     <string name="reader_webview_error">Erreur : %1$s</string>
     <string name="reader_reload">Recharger</string>
     <string name="reader_open_in_browser">Ouvrir dans le navigateur</string>

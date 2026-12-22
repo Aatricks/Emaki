@@ -1,5 +1,7 @@
 package io.aatricks.easyreader.data.repository
 
+import io.aatricks.easyreader.util.chapterMatchKey
+import io.aatricks.easyreader.util.isAsuraHost
 import io.aatricks.easyreader.util.TextUtils
 import io.aatricks.easyreader.util.inferBaseNovelUrlFromUrl
 import io.aatricks.easyreader.util.inferSourceNameFromUrl
@@ -36,9 +38,13 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
 import android.util.Log
+
+/** [failed] counts titles whose source did not answer, so "nothing new" is not claimed for them. */
+data class LibraryRefreshResult(val updated: Int, val failed: Int)
 
 /**
  * Repository for library management with Room persistence and migration from SharedPreferences
@@ -449,7 +455,8 @@ class LibraryRepository @Inject constructor(
     suspend fun refreshLibraryUpdates(
         exploreRepository: ExploreRepository,
         ignoreActivityThreshold: Boolean = false
-    ): Unit = io {
+    ): Int = io {
+        val failedTitles = AtomicInteger(0)
         runRepoCatching("Refresh updates failed") {
             val allItems = libraryDao.getAllItems().firstOrNull() ?: emptyList()
             val groupedItems = allItems.groupBy { item ->
@@ -512,6 +519,7 @@ class LibraryRepository @Inject constructor(
                                                 sourceName
                                             )
                                         }
+                                        if (details == null) failedTitles.incrementAndGet()
                                         if (details != null && details.chapters.isNotEmpty()) {
                                             val sourceChapterCount = normalizeChapterList(details.chapters).size
                                             val previousTotalChapters = latestInLibrary.totalChapters
@@ -553,6 +561,7 @@ class LibraryRepository @Inject constructor(
                 libraryDao.applyLibraryUpdates(allUpdates)
             }
         }
+        failedTitles.get()
     }
 
     suspend fun markDownloaded(itemId: String, downloaded: Boolean): Boolean = runRepoCatching("Failed to update download flag", false) {
@@ -572,10 +581,11 @@ class LibraryRepository @Inject constructor(
     suspend fun refreshLibraryUpdatesAndCount(
         exploreRepository: ExploreRepository,
         ignoreActivityThreshold: Boolean = false
-    ): Int {
+    ): LibraryRefreshResult {
         val before = libraryDao.getAllItemsDirect().count { it.hasUpdates }
-        refreshLibraryUpdates(exploreRepository, ignoreActivityThreshold)
-        return libraryDao.getAllItemsDirect().count { it.hasUpdates } - before
+        val failed = refreshLibraryUpdates(exploreRepository, ignoreActivityThreshold)
+        val updated = libraryDao.getAllItemsDirect().count { it.hasUpdates } - before
+        return LibraryRefreshResult(updated, failed)
     }
 
     suspend fun getAllItemsSnapshot(): List<LibraryItem> = runRepoCatching("Failed to fetch all items", emptyList<LibraryItem>()) {
@@ -597,4 +607,17 @@ class LibraryRepository @Inject constructor(
         } ?: false
     } ?: false
 
+}
+
+/**
+ * [LibraryRepository.getItemByUrl] for opening a chapter: also finds a row saved before Asura
+ * replaced the token in its links. Callers must load the row's own url, which is what its cache and
+ * download are stored under. Download bookkeeping stays on the exact lookup, since a manifest only
+ * vouches for the url it was saved with.
+ */
+internal suspend fun LibraryRepository.findChapterItem(url: String): LibraryItem? {
+    getItemByUrl(url)?.let { return it }
+    val key = chapterMatchKey(url)
+    val isAsura = isAsuraHost(key.substringBefore('/'))
+    return if (isAsura) getAllItemsSnapshot().firstOrNull { chapterMatchKey(it.url) == key } else null
 }

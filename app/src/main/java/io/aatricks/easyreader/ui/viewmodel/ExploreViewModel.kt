@@ -362,7 +362,14 @@ class ExploreViewModel @Inject constructor(
         viewModelScope.launch {
             runCatching {
                 val details = exploreRepository.getNovelDetails(item.url, item.source)
-                updateState { it.copy(selectedItemDetails = details ?: item, isFetchingDetails = false) }
+                // The repository reports a failed fetch as null.
+                updateState {
+                    it.copy(
+                        selectedItemDetails = details ?: item,
+                        isFetchingDetails = false,
+                        detailsFailed = details == null
+                    )
+                }
             }.onFailure {
                 // Keep the grid data on screen, but say the fetch failed instead of claiming the
                 // title has no summary.
@@ -396,6 +403,16 @@ class ExploreViewModel @Inject constructor(
         }
         _searchQueryFlow.value = ""
         loadInitialData()
+    }
+
+    /** Re-runs whichever fetch is currently showing an error. */
+    fun retryFailed() {
+        val state = _uiState.value
+        val failedItem = state.selectedItem?.takeIf { state.detailsFailed }
+        when {
+            failedItem != null -> selectItem(failedItem)
+            state.hasError -> retry()
+        }
     }
 
     fun retry() {

@@ -4,6 +4,7 @@ import io.aatricks.easyreader.data.model.ChapterInfo
 import io.aatricks.easyreader.data.model.ExploreItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -183,6 +184,15 @@ class ChapterListNormalizerTest {
     fun `normalizeChapterUrl strips www and trailing slashes and unifies scheme`() {
         val normalized = normalizeChapterUrl("http://www.example.com/novel/chapter-1/")
         assertEquals("http://example.com/novel/chapter-1", normalized)
+    }
+
+    @Test
+    fun `an asura chapter still matches after the site rotates its slug token`() {
+        val saved = "https://asurascans.com/comics/breakers-030ff47a/chapter/5"
+        val live = "https://asurascans.com/comics/breakers-6e0e08db/chapter/5"
+        assertTrue(areChapterUrlsMatching(saved, live))
+        assertEquals(1, matchChapterIndex(listOf(ChapterInfo("A", live.dropLast(1) + "4"), ChapterInfo("B", live)), saved))
+        assertFalse(areChapterUrlsMatching(saved.replace("asurascans.com", "example.com"), live))
     }
 
     @Test

@@ -70,6 +70,7 @@ class ReaderViewModelNavigationTest {
 
         whenever(libraryRepository.libraryItems).thenReturn(MutableStateFlow(emptyList()))
         runTest {
+            whenever(libraryRepository.getAllItemsSnapshot()).thenReturn(emptyList())
             whenever(libraryRepository.markAsCurrentlyReading(any())).thenReturn(true)
             whenever(libraryRepository.updateReadingMode(any(), any())).thenReturn(true)
             whenever(contentRepository.inspectCache(any())).thenAnswer { invocation ->

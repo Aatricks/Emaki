@@ -68,10 +68,9 @@ import io.aatricks.easyreader.data.model.libraryDisplayTitle
 import io.aatricks.easyreader.ui.theme.EasyReaderSpacing
 import io.aatricks.easyreader.ui.viewmodel.LibraryViewModel
 import io.aatricks.easyreader.ui.viewmodel.ReaderViewModel
-import io.aatricks.easyreader.util.areChapterUrlsMatching
+import io.aatricks.easyreader.util.chapterMatchKey
 import io.aatricks.easyreader.util.matchChapterIndex
 import io.aatricks.easyreader.util.normalizeChapterList
-import io.aatricks.easyreader.util.normalizeChapterUrl
 
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -529,13 +528,6 @@ fun ChapterListSheet(
     }
 }
 
-/**
- * Key two chapter URLs match on. Equality here is exactly [areChapterUrlsMatching]: scheme, `www.`
- * and trailing-slash insensitive. Indexing on it turns the sheet's per-row fuzzy scans (a URI parse
- * per library row per chapter) into map lookups.
- */
-private fun chapterMatchKey(url: String): String = normalizeChapterUrl(url).substringAfter("://")
-
 private data class ChapterRowInfo(
     val chapter: ChapterInfo,
     val matchKey: String,
@@ -677,13 +669,11 @@ internal fun computeUnreadChapterSelection(
 
     if (currentIndex < 0) return emptyList()
 
+    val skipKeys = (readUrls + downloadedUrls).mapTo(HashSet(), ::chapterMatchKey)
     return allChapters
         .asSequence()
         .filterIndexed { index, _ -> index > currentIndex }
         .map { it.url }
-        .filter { url ->
-            readUrls.none { areChapterUrlsMatching(it, url) } &&
-                downloadedUrls.none { areChapterUrlsMatching(it, url) }
-        }
+        .filter { url -> chapterMatchKey(url) !in skipKeys }
         .toList()
 }

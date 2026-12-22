@@ -17,6 +17,8 @@ import org.junit.Test
 import org.mockito.Mock
 import org.mockito.MockitoAnnotations
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 class AsuraScansSourceTest {
@@ -182,7 +184,7 @@ class AsuraScansSourceTest {
     fun `popular browse mode yields covers for every card`() {
         val html = javaClass.classLoader!!.getResourceAsStream("asura_browse_popular_real.html")!!
             .bufferedReader().readText()
-        mockResponse("https://asurascans.com/browse?order=popular", html)
+        mockResponse("https://asurascans.com/browse?sort=popular&order=desc", html)
 
         val items = runBlocking { source.getNovels(BrowseMode.POPULAR, page = 1) }
         assertTrue("expected at least 10 items, got ${items.size}", items.size >= 10)
@@ -190,6 +192,18 @@ class AsuraScansSourceTest {
             assertTrue("missing cover for ${item.title}: ${item.coverUrl}",
                 !item.coverUrl.isNullOrBlank() && item.coverUrl.startsWith("https://"))
         }
+    }
+
+    @Test
+    fun `browse modes send the sort key separately from the direction`() {
+        mockResponse("https://asurascans.com/browse", "<html></html>")
+        runBlocking { source.getNovels(BrowseMode.POPULAR, page = 2) }
+
+        val request = argumentCaptor<Request>()
+        verify(okHttpClient).newCall(request.capture())
+        assertEquals("popular", request.firstValue.url.queryParameter("sort"))
+        assertEquals("desc", request.firstValue.url.queryParameter("order"))
+        assertEquals("2", request.firstValue.url.queryParameter("page"))
     }
 
     @Test

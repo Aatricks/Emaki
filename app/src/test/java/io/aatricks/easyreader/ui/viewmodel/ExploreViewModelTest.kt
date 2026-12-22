@@ -170,6 +170,21 @@ class ExploreViewModelTest {
     }
 
     @Test
+    fun `a failed details fetch is reported and retryFailed loads it again`() = runTest {
+        val item = ExploreItem(title = "Title", url = "url", source = "NovelFire")
+        viewModel.selectItem(item)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.detailsFailed)
+
+        whenever(exploreRepository.getNovelDetails(any(), any())).thenReturn(item.copy(summary = "Loaded"))
+        viewModel.retryFailed()
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.detailsFailed)
+        assertEquals("Loaded", viewModel.uiState.value.selectedItemDetails?.summary)
+    }
+
+    @Test
     fun `clearFilters drops the stale source-failure banner`() = runTest {
         advanceUntilIdle()
         whenever(exploreRepository.searchNovelsDetailed(any(), any(), anyOrNull())).thenReturn(

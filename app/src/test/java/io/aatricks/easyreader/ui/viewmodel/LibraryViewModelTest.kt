@@ -9,6 +9,7 @@ import io.aatricks.easyreader.data.model.SortMode
 import io.aatricks.easyreader.data.repository.ContentRepository
 import io.aatricks.easyreader.data.repository.DownloadStatusReconciler
 import io.aatricks.easyreader.data.repository.ExploreRepository
+import io.aatricks.easyreader.data.repository.LibraryRefreshResult
 import io.aatricks.easyreader.data.repository.LibraryRepository
 import io.aatricks.easyreader.ui.screens.library.FLAT_LIBRARY_SECTION
 import io.aatricks.easyreader.work.ChapterDownloadQueue
@@ -906,6 +907,8 @@ class LibraryViewModelTest {
         )
         advanceUntilIdle()
 
+        whenever(libraryRepository.refreshLibraryUpdatesAndCount(any(), any()))
+            .thenReturn(LibraryRefreshResult(updated = 0, failed = 0))
         activeViewModel.refreshUpdates()
         advanceUntilIdle()
 
@@ -1246,7 +1249,7 @@ class LibraryViewModelTest {
     fun `pull to refresh reports what the update check found`() = runTest {
         whenever(
             libraryRepository.refreshLibraryUpdatesAndCount(any(), any())
-        ).thenReturn(2)
+        ).thenReturn(LibraryRefreshResult(updated = 2, failed = 0))
 
         viewModel.refreshUpdates()
         advanceUntilIdle()
@@ -1255,10 +1258,22 @@ class LibraryViewModelTest {
     }
 
     @Test
+    fun `pull to refresh admits which titles it could not check`() = runTest {
+        whenever(
+            libraryRepository.refreshLibraryUpdatesAndCount(any(), any())
+        ).thenReturn(LibraryRefreshResult(updated = 0, failed = 4))
+
+        viewModel.refreshUpdates()
+        advanceUntilIdle()
+
+        assertEquals("No new chapters, 4 could not be checked", viewModel.uiState.value.snackbarMessage)
+    }
+
+    @Test
     fun `pull to refresh says so when nothing is new`() = runTest {
         whenever(
             libraryRepository.refreshLibraryUpdatesAndCount(any(), any())
-        ).thenReturn(0)
+        ).thenReturn(LibraryRefreshResult(updated = 0, failed = 0))
 
         viewModel.refreshUpdates()
         advanceUntilIdle()

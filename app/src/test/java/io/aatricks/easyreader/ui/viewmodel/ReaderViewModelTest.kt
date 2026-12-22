@@ -78,6 +78,7 @@ class ReaderViewModelTest {
 
         runTest {
             whenever(libraryRepository.libraryItems).thenReturn(MutableStateFlow(emptyList()))
+            whenever(libraryRepository.getAllItemsSnapshot()).thenReturn(emptyList())
             whenever(libraryRepository.getCurrentlyReading()).thenReturn(null)
             whenever(libraryRepository.markAsCurrentlyReading(any())).thenReturn(true)
             whenever(libraryRepository.updateProgressExplicit(any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(true)
@@ -1238,6 +1239,7 @@ class ReaderViewModelTest {
         )
 
         whenever(libraryRepository.libraryItems).thenReturn(MutableStateFlow(existingItems))
+        whenever(libraryRepository.getAllItemsSnapshot()).thenReturn(existingItems)
         whenever(contentRepository.loadContent(url)).thenReturn(
             ContentResult.Success(listOf(ContentElement.Text("Bonus content")), "Bonus", url)
         )
@@ -1287,6 +1289,7 @@ class ReaderViewModelTest {
         val existingItems = listOf(chapter(1), chapter(2), chapter(3), chapter(4), currentItem)
 
         whenever(libraryRepository.libraryItems).thenReturn(MutableStateFlow(existingItems))
+        whenever(libraryRepository.getAllItemsSnapshot()).thenReturn(existingItems)
         whenever(contentRepository.loadContent(currentUrl)).thenReturn(
             ContentResult.Success(listOf(ContentElement.Text("Body")), "Chapter 5", currentUrl)
         )
@@ -1439,5 +1442,45 @@ class ReaderViewModelTest {
         verify(contentRepository).resetWebLoadState(url, true)
         assertEquals(url, viewModel.uiState.value.content?.url)
         assertFalse(viewModel.uiState.value.isLoading)
+    }
+
+    @Test
+    fun `retrying a refused chapter does not reuse the row of the chapter on screen`() = runTest {
+        val shown = "https://example.com/novel/chapter-1"
+        val refused = "https://example.com/novel/chapter-2"
+        whenever(contentRepository.loadContent(shown))
+            .thenReturn(ContentResult.Success(listOf(ContentElement.Text("one")), "One", shown))
+        whenever(contentRepository.loadContent(refused)).thenReturn(
+            ContentResult.Error("HTTP 403"),
+            ContentResult.Success(listOf(ContentElement.Text("two")), "Two", refused)
+        )
+        viewModel.loadContent(shown, "row-1")
+        advanceUntilIdle()
+        viewModel.navigateToChapter(refused, "Two")
+        advanceUntilIdle()
+        assertEquals(shown, viewModel.uiState.value.content?.url)
+        clearInvocations(libraryRepository)
+
+        viewModel.retryLoad()
+        advanceUntilIdle()
+
+        assertEquals(refused, viewModel.uiState.value.content?.url)
+        verify(libraryRepository, never()).markAsCurrentlyReading("row-1")
+    }
+
+    @Test
+    fun `a chapter saved under an old asura link opens from its own saved url`() = runTest {
+        val saved = "https://asurascans.com/comics/breakers-030ff47a/chapter/5"
+        val live = "https://asurascans.com/comics/breakers-6e0e08db/chapter/5"
+        val row = LibraryItem(id = "row-5", title = "Breakers", url = saved, contentType = ContentType.WEB)
+        whenever(libraryRepository.getAllItemsSnapshot()).thenReturn(listOf(row))
+        whenever(contentRepository.loadContent(saved))
+            .thenReturn(ContentResult.Success(listOf(ContentElement.Text("five")), "Five", saved))
+
+        viewModel.navigateToChapter(live, "Chapter 5")
+        advanceUntilIdle()
+
+        verify(contentRepository, never()).loadContent(live)
+        assertEquals(saved, viewModel.uiState.value.content?.url)
     }
 }

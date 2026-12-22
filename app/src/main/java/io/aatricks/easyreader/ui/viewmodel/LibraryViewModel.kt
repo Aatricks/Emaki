@@ -577,8 +577,8 @@ class LibraryViewModel @Inject constructor(
         viewModelScope.launch {
             runCatching {
                 repository.refreshLibraryUpdatesAndCount(exploreRepository, ignoreActivityThreshold = true)
-            }.onSuccess { updated ->
-                updateState { it.copy(snackbarMessage = refreshResultMessage(updated)) }
+            }.onSuccess { result ->
+                updateState { it.copy(snackbarMessage = refreshResultMessage(result.updated, result.failed)) }
             }.onFailure { e ->
                 updateState { it.copy(error = "Update check failed: ${e.message}") }
             }
@@ -848,10 +848,13 @@ private suspend fun adoptChapterIntoSeries(
 
 private const val OPEN_NEXT_CHAPTER_TIMEOUT_MS = 20_000L
 
-internal fun refreshResultMessage(updatedCount: Int): String = when (updatedCount) {
-    0 -> "No new chapters"
-    1 -> "1 title updated"
-    else -> "$updatedCount titles updated"
+internal fun refreshResultMessage(updatedCount: Int, failedCount: Int): String {
+    val updated = when (updatedCount) {
+        0 -> "No new chapters"
+        1 -> "1 title updated"
+        else -> "$updatedCount titles updated"
+    }
+    return if (failedCount == 0) updated else "$updated, $failedCount could not be checked"
 }
 
 internal fun downloadQueuedMessage(chapterCount: Int): String = when (chapterCount) {

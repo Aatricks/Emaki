@@ -10,6 +10,7 @@ import io.aatricks.easyreader.data.repository.ContentRepository
 import io.aatricks.easyreader.data.repository.ExploreRepository
 import io.aatricks.easyreader.data.repository.ImageDimensionCacheRepository
 import io.aatricks.easyreader.data.repository.LibraryRepository
+import io.aatricks.easyreader.data.repository.findChapterItem
 import io.aatricks.easyreader.ui.theme.AccentTheme
 import io.aatricks.easyreader.util.areChapterUrlsMatching
 import io.aatricks.easyreader.util.healCurrentChapterLabel
@@ -61,11 +62,13 @@ class ReaderViewModel @Inject constructor(
         private val DOUBLE_NEWLINE_REGEX = Regex("""\n\s*\n""")
         internal var contentDimensionDispatcher: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.Default
         // Chapter-list cache IO (file read/write + JSON) and the per-chapter URL matching scans
-        // it feeds. Both are O(list) and used to run on the main thread on every chapter open.
+        // it feeds, plus the text formatting of an opening EPUB chapter. All of it scales with the
+        // list or the chapter and used to run on the main thread on every chapter open.
         internal var chapterListDispatcher: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.IO
     }
 
     // Current library item ID being read
+    private var lastAttemptedLibraryItemId: String? = null
     private var currentLibraryItemId: String?
         get() = progressController.currentLibraryItemId
         set(value) { progressController.currentLibraryItemId = value }
@@ -507,6 +510,7 @@ class ReaderViewModel @Inject constructor(
                 closeContent(_uiState.value.content)
             }
 
+            lastAttemptedLibraryItemId = libraryItemId
             if (resetWebStateBeforeLoad) {
                 contentRepository.resetWebLoadState(url, clearCachedHtml = true)
             }
@@ -591,14 +595,14 @@ class ReaderViewModel @Inject constructor(
         fromBottom: Boolean
     ) {
         closeContent(_uiState.value.content)
-        var effectiveId = libraryItemId ?: libraryRepository.getItemByUrl(result.url)?.id
+        var effectiveId = libraryItemId ?: libraryRepository.findChapterItem(result.url)?.id
 
         val pinnedLibraryItemId = currentLibraryItemId
         if (isExplicitNavigation && pinnedLibraryItemId != null) {
             val currentItem = libraryRepository.getItemById(pinnedLibraryItemId)
             if (currentItem != null && currentItem.url != result.url && currentItem.contentType == ContentType.WEB) {
                 // We are navigating to a new chapter. Ensure it's in the library.
-                val existing = libraryRepository.getItemByUrl(result.url)
+                val existing = libraryRepository.findChapterItem(result.url)
                 effectiveId = existing?.id ?: addChapterToLibrary(result.url, result.title, isNext = !fromBottom) ?: effectiveId
             }
         }
@@ -638,22 +642,25 @@ class ReaderViewModel @Inject constructor(
         if (currentFullList.isEmpty() && baseTitle.isNotBlank()) {
             val libChapters = libraryRepository.getChaptersByBaseTitle(baseTitle)
             if (libChapters.isNotEmpty()) {
-                currentFullList = normalizeChapterList(
-                    libChapters.map {
-                        ChapterInfo(
-                            title = it.title,
-                            url = it.url,
-                            number = TextUtils.extractChapterNumber(it.currentChapter.ifBlank { it.title })
-                        )
-                    }
-                )
+                currentFullList = withContext(chapterListDispatcher) {
+                    normalizeChapterList(
+                        libChapters.map {
+                            ChapterInfo(
+                                title = it.title,
+                                url = it.url,
+                                number = TextUtils.extractChapterNumber(it.currentChapter.ifBlank { it.title })
+                            )
+                        }
+                    )
+                }
             }
         }
 
         // Prefer the chapter list's label when the content/URL-derived one carries the wrong number
         // (Novelight reading URLs are /book/chapter/{id}, so the id leaks in as the chapter number).
-        val resolvedChapterTitle =
-            resolveChapterLabelFromList(content.url, chapterTitle, currentFullList) ?: chapterTitle
+        val resolvedChapterTitle = withContext(chapterListDispatcher) {
+            resolveChapterLabelFromList(content.url, chapterTitle, currentFullList)
+        } ?: chapterTitle
 
         val effectiveBaseNovelUrl = libraryItem?.baseNovelUrl?.ifBlank { null }
             ?: inferBaseNovelUrlFromUrl(content.url)
@@ -696,7 +703,7 @@ class ReaderViewModel @Inject constructor(
         // A failed load never reaches this line, so an on-screen chapter is never pruned.
         imageDimensionManager.pruneForChapter(content.getAllImageUrls().toSet())
 
-        updateNavigationUrls()
+        updateNavigationUrlsOffMain()
         maybeWarmNextChapter(_uiState.value.content?.nextChapterUrl)
 
         // Mirror the just-loaded chapter to SharedPreferences so the next cold launch can
@@ -729,7 +736,7 @@ class ReaderViewModel @Inject constructor(
         viewModelScope.launch {
             // Skip speculative prefetch for items the user explicitly downloaded — the persistent
             // copy is the source of truth and shouldn't trigger network calls on every open.
-            if (libraryRepository.getItemByUrl(nextChapterUrl)?.isDownloaded == true) return@launch
+            if (libraryRepository.findChapterItem(nextChapterUrl)?.isDownloaded == true) return@launch
             val cacheState = contentRepository.inspectCache(nextChapterUrl)
             if (!cacheState.isComplete) {
                 contentRepository.prefetch(nextChapterUrl, PrefetchMode.SPECULATIVE)
@@ -747,13 +754,19 @@ class ReaderViewModel @Inject constructor(
             val currentChapterNumber = resolveCurrentChapterNumber(chapterTitle, currentUrl)
                 ?: return@launch
 
-            val plan = computeDownloadCleanup(
-                allItems = libraryRepository.libraryItems.value,
-                fullChapterList = _uiState.value.fullChapterList,
-                baseTitle = baseTitle,
-                currentUrl = currentUrl,
-                currentChapterNumber = currentChapterNumber
-            )
+            // Not libraryItems.value: that flow is empty while only the reader is open, and an empty
+            // library makes every older chapter look like a stray prefetch to evict.
+            val allItems = libraryRepository.getAllItemsSnapshot()
+            val chapterList = _uiState.value.fullChapterList
+            val plan = withContext(chapterListDispatcher) {
+                computeDownloadCleanup(
+                    allItems = allItems,
+                    fullChapterList = chapterList,
+                    baseTitle = baseTitle,
+                    currentUrl = currentUrl,
+                    currentChapterNumber = currentChapterNumber
+                )
+            }
 
             // Free downloaded files for old, read chapters but keep the library row + its
             // progress. Downloads still in flight are left alone.
@@ -818,11 +831,17 @@ class ReaderViewModel @Inject constructor(
         progressController.cancelProgressUpdate()
         loadJob = viewModelScope.launch {
             isExplicitNavigation = true
-            libraryRepository.getItemByUrl(url)?.let { existingItem ->
+            libraryRepository.findChapterItem(url)?.let { existingItem ->
                 // A silent load draws no spinner of its own, so the overlay is the only feedback
                 // during the fetch. Prev is never prefetched, so that fetch is not instant.
                 updateState { it.copy(isNavigating = true) }
-                loadContent(url, existingItem.id, fromBottom = fromBottom, isSilent = true, isExplicitNavigation = true)
+                loadContent(
+                    url = existingItem.url,
+                    libraryItemId = existingItem.id,
+                    fromBottom = fromBottom,
+                    isSilent = true,
+                    isExplicitNavigation = true
+                )
                 return@launch
             }
 
@@ -937,7 +956,7 @@ class ReaderViewModel @Inject constructor(
                 ?: chapter.href
 
             val content = ChapterContent(
-                paragraphs = formatEpubElements(chapter.content),
+                paragraphs = withContext(chapterListDispatcher) { formatEpubElements(chapter.content) },
                 title = chapter.title,
                 url = "$epubPath#$canonicalHref",
                 nextChapterUrl = chapter.nextHref?.let { "$epubPath#${it}" }
@@ -1178,13 +1197,20 @@ class ReaderViewModel @Inject constructor(
     }
 
     fun retryLoad() {
-        val url = _uiState.value.lastAttemptedUrl ?: _uiState.value.content?.url
+        val shownUrl = _uiState.value.content?.url
+        val url = _uiState.value.lastAttemptedUrl ?: shownUrl
+        if (url != null && shownUrl != null && url != shownUrl) {
+            // The failed chapter is not the one on screen, so it needs its own library row:
+            // reusing the current one would give it that chapter's scroll position and progress.
+            navigateToChapter(url, "")
+            return
+        }
         val fromBottom = _uiState.value.lastFromBottom
         val isExplicit = _uiState.value.lastIsExplicitNavigation
         url?.let {
             loadContent(
                 it,
-                currentLibraryItemId,
+                if (shownUrl != null) currentLibraryItemId else lastAttemptedLibraryItemId,
                 fromBottom = fromBottom,
                 isExplicitNavigation = isExplicit,
                 resetWebStateBeforeLoad = true
@@ -1358,8 +1384,8 @@ class ReaderViewModel @Inject constructor(
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             isExplicitNavigation = false
-            libraryRepository.getItemByUrl(url)?.let { existingItem ->
-                loadContent(url, existingItem.id, isExplicitNavigation = false)
+            libraryRepository.findChapterItem(url)?.let { existingItem ->
+                loadContent(existingItem.url, existingItem.id, isExplicitNavigation = false)
                 return@launch
             }
             updateState { it.copy(isNavigating = true) }
@@ -1394,7 +1420,15 @@ class ReaderViewModel @Inject constructor(
         }
     }
 
-    fun loadFullChapterList(baseUrl: String, sourceName: String) {
+    /** Asks the source for the chapter list again, however recent the saved one is. */
+    fun refreshChapterList() {
+        val state = _uiState.value
+        if (state.baseNovelUrl.isNotBlank() && state.sourceName.isNotBlank()) {
+            loadFullChapterList(state.baseNovelUrl, state.sourceName, forceRefresh = true)
+        }
+    }
+
+    fun loadFullChapterList(baseUrl: String, sourceName: String, forceRefresh: Boolean = false) {
         viewModelScope.launch {
             val cached = withContext(chapterListDispatcher) {
                 readerCaches.chapterListCache.load(baseUrl, sourceName)
@@ -1402,7 +1436,7 @@ class ReaderViewModel @Inject constructor(
             }
             if (cached != null && cached.second.isNotEmpty()) {
                 applyFullChapterList(cached.second)
-                if (readerCaches.chapterListCache.isFresh(cached.first)) return@launch
+                if (!forceRefresh && canRelyOnSavedList(cached.first)) return@launch
             }
 
             runCatching {
@@ -1425,6 +1459,11 @@ class ReaderViewModel @Inject constructor(
             }
         }
     }
+
+    // "Caught up" is the one answer a saved list cannot give: a chapter released since it was saved
+    // would stay hidden until the list expires.
+    private fun canRelyOnSavedList(entry: ChapterListCache.Entry): Boolean =
+        !_uiState.value.isCaughtUp && readerCaches.chapterListCache.isFresh(entry)
 
     private suspend fun applyFullChapterList(normalizedChapters: List<ChapterInfo>) {
         // Now that the authoritative list is loaded, correct the header label if the current

@@ -14,23 +14,22 @@ class AsuraScansSource @Inject constructor(
 ) : BaseJsoupSource(preferencesManager, okHttpClient) {
     override val name = "Asura Scans"
     override val baseUrl = "https://asurascans.com"
-    override val version = "1.0.0"
+    override val version = "1.1.0"
 
     companion object {
         private val CHAPTER_LABEL_REGEX = Regex("^(First|Latest)\\s+Chapter$", RegexOption.IGNORE_CASE)
     }
 
     override suspend fun getPopularNovels(page: Int, tags: List<String>): List<ExploreItem> = io {
-        getDocument(buildBrowseUrl(page = page, tags = tags)).let { parseSeriesGrid(it) }
+        getDocument(buildBrowseUrl(page = page, tags = tags, sort = "popular")).let { parseSeriesGrid(it) }
     }
 
     override suspend fun getNovels(mode: BrowseMode, page: Int, tags: List<String>): List<ExploreItem> = io {
-        val order = when (mode) {
+        val sort = when (mode) {
             BrowseMode.POPULAR -> "popular"
-            BrowseMode.LATEST -> "update"
-            BrowseMode.NEW -> "latest"
+            BrowseMode.LATEST, BrowseMode.NEW -> "latest"
         }
-        getDocument(buildBrowseUrl(page = page, tags = tags, order = order)).let { parseSeriesGrid(it) }
+        getDocument(buildBrowseUrl(page = page, tags = tags, sort = sort)).let { parseSeriesGrid(it) }
     }
 
     override suspend fun searchNovels(query: String, page: Int): List<ExploreItem> = io {
@@ -74,7 +73,7 @@ class AsuraScansSource @Inject constructor(
         page: Int,
         tags: List<String> = emptyList(),
         query: String? = null,
-        order: String? = null
+        sort: String? = null
     ): String {
         val params = mutableListOf<String>()
         if (page > 1) params.add("page=$page")
@@ -82,7 +81,10 @@ class AsuraScansSource @Inject constructor(
         val genres = tags.map { it.trim() }.filter { it.isNotBlank() }
             .joinToString(",") { it.lowercase().replace(" ", "-") }
         if (genres.isNotEmpty()) params.add("genres=$genres")
-        if (!order.isNullOrBlank()) params.add("order=$order")
+        if (!sort.isNullOrBlank()) {
+            params.add("sort=$sort")
+            params.add("order=desc")
+        }
         val suffix = if (params.isEmpty()) "" else "?" + params.joinToString("&")
         return "$baseUrl/browse$suffix"
     }

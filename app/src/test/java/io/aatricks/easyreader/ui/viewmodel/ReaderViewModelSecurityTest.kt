@@ -69,6 +69,7 @@ class ReaderViewModelSecurityTest {
 
         runTest {
              whenever(libraryRepository.libraryItems).thenReturn(MutableStateFlow(emptyList()))
+             whenever(libraryRepository.getAllItemsSnapshot()).thenReturn(emptyList())
              whenever(libraryRepository.getCurrentlyReading()).thenReturn(null)
         }
 

@@ -3,6 +3,7 @@ package io.aatricks.easyreader.util
 import android.os.Build
 import android.webkit.WebSettings
 import android.webkit.WebView
+import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 object WebViewUtils {
@@ -38,8 +39,13 @@ object WebViewUtils {
             // SECURITY: Explicitly disallow mixed content (loading HTTP resources on HTTPS pages)
             // to prevent Man-in-the-Middle (MitM) attacks.
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            
-            userAgentString = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+        }
+    }
+
+    /** Hands [onHtml] the page [webView] shows right now, or an empty string when there is none. */
+    fun readPageHtml(webView: WebView, onHtml: (String) -> Unit) {
+        webView.evaluateJavascript("document.documentElement.outerHTML") { quoted ->
+            onHtml(runCatching { Json.decodeFromString<String>(quoted) }.getOrDefault(""))
         }
     }
 

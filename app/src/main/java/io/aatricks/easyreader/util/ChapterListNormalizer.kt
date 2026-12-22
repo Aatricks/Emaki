@@ -29,7 +29,8 @@ internal fun normalizeChapterUrl(url: String): String {
         val uri = java.net.URI(trimmed)
         val scheme = uri.scheme?.lowercase() ?: "https"
         val host = uri.host?.lowercase()?.removePrefix("www.") ?: ""
-        val path = uri.path?.trimEnd('/') ?: ""
+        val rawPath = uri.path?.trimEnd('/') ?: ""
+        val path = if (isAsuraHost(host)) stripAsuraToken(rawPath) else rawPath
         if (host.isNotBlank()) "$scheme://$host$path" else trimmed.trimEnd('/')
     }.getOrDefault(trimmed.trimEnd('/'))
 }
@@ -38,22 +39,27 @@ internal fun areChapterUrlsMatching(url1: String?, url2: String?): Boolean {
     if (url1.isNullOrBlank() || url2.isNullOrBlank()) return false
     // The list scans below call this once per chapter and normalizeChapterUrl costs two URI
     // parses, so an identical pair short-circuits before any normalization happens.
-    return url1 == url2 || areNormalizedChapterUrlsMatching(url1, url2)
+    return url1 == url2 || chapterMatchKey(url1) == chapterMatchKey(url2)
 }
 
-private fun areNormalizedChapterUrlsMatching(url1: String, url2: String): Boolean {
-    val norm1 = normalizeChapterUrl(url1)
-    val norm2 = normalizeChapterUrl(url2)
-    val noScheme1 = norm1.substringAfter("://")
-    val noScheme2 = norm2.substringAfter("://")
-    return norm1 == norm2 || (noScheme1.isNotBlank() && noScheme1 == noScheme2)
+/**
+ * Key two chapter URLs match on. Equality here is exactly [areChapterUrlsMatching]: scheme, `www.`
+ * and trailing-slash insensitive. Index on it wherever two lists meet; matching them pairwise costs
+ * two URI parses per pair.
+ */
+internal fun chapterMatchKey(url: String): String = normalizeChapterUrl(url).substringAfter("://")
+
+private fun indexOfChapterUrl(chapters: List<ChapterInfo>, url: String): Int {
+    if (url.isBlank()) return -1
+    return chapters.indexOfFirst { it.url == url }.takeIf { it >= 0 }
+        ?: chapterMatchKey(url).let { key ->
+            chapters.indexOfFirst { it.url.isNotBlank() && chapterMatchKey(it.url) == key }
+        }
 }
 
 internal fun matchChapterIndex(chapters: List<ChapterInfo>, targetUrl: String?, targetTitle: String? = null): Int {
     if (chapters.isEmpty() || (targetUrl.isNullOrBlank() && targetTitle.isNullOrBlank())) return -1
-    val exactIndex = targetUrl?.takeIf { it.isNotBlank() }?.let { url ->
-        chapters.indexOfFirst { areChapterUrlsMatching(it.url, url) }
-    } ?: -1
+    val exactIndex = targetUrl?.let { indexOfChapterUrl(chapters, it) } ?: -1
 
     val targetNumber = (targetTitle ?: targetUrl)?.let { TextUtils.extractChapterNumber(it) }
     return when {
@@ -81,8 +87,7 @@ internal fun resolveChapterLabelFromList(
     currentLabel: String,
     chapters: List<ChapterInfo>
 ): String? {
-    val target = url.trim()
-    val match = if (target.isBlank()) null else chapters.firstOrNull { areChapterUrlsMatching(it.url, target) }
+    val match = chapters.getOrNull(indexOfChapterUrl(chapters, url.trim()))
     val listNumber = match?.let { it.number ?: TextUtils.extractChapterNumber(it.title) }
     val differs = listNumber != null && TextUtils.extractChapterNumber(currentLabel) != listNumber
     return match?.title?.let(TextUtils::stripSiteBoilerplate)?.takeIf { it.isNotBlank() && differs }
@@ -104,7 +109,7 @@ internal fun healCurrentChapterLabel(
     chapters: List<ChapterInfo>
 ): String? {
     val listNumber = currentUrl
-        ?.let { url -> chapters.firstOrNull { areChapterUrlsMatching(it.url, url) } }
+        ?.let { url -> chapters.getOrNull(indexOfChapterUrl(chapters, url)) }
         ?.number
     val currentNumber = TextUtils.extractChapterNumber(currentChapter)
     if (listNumber == null || currentNumber == listNumber) return null

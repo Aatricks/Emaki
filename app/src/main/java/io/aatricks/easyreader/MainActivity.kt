@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -44,6 +45,7 @@ import io.aatricks.easyreader.ui.theme.NovelScraperTheme
 import io.aatricks.easyreader.ui.viewmodel.LibraryViewModel
 import io.aatricks.easyreader.ui.viewmodel.ReaderViewModel
 import io.aatricks.easyreader.util.FileUtils
+import io.aatricks.easyreader.util.HumanCheckGate
 import io.aatricks.easyreader.util.UrlSecurity
 import io.aatricks.easyreader.work.LibraryUpdateWorker
 import kotlinx.coroutines.channels.Channel
@@ -53,6 +55,10 @@ import javax.inject.Inject
 
 import androidx.hilt.navigation.compose.hiltViewModel
 import io.aatricks.easyreader.data.local.PreferencesManager
+import io.aatricks.easyreader.ui.components.ExploreAccessCheck
+import io.aatricks.easyreader.ui.components.HumanCheckHost
+import io.aatricks.easyreader.ui.components.ReaderAccessCheck
+import io.aatricks.easyreader.ui.components.resumeAfterPageOpened
 import io.aatricks.easyreader.ui.components.appUpdateHandler
 import io.aatricks.easyreader.ui.viewmodel.ExploreViewModel
 import io.aatricks.easyreader.ui.viewmodel.UpdateViewModel
@@ -75,6 +81,7 @@ class MainActivity : ComponentActivity() {
     
     @Inject lateinit var contentRepository: ContentRepository
     @Inject lateinit var preferencesManager: PreferencesManager
+    @Inject lateinit var humanCheckGate: HumanCheckGate
 
     private val filePickerLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -155,6 +162,20 @@ class MainActivity : ComponentActivity() {
                 val rootSnackbarHostState = remember { SnackbarHostState() }
                 appUpdateHandler(updateViewModel, updateState, rootSnackbarHostState)
 
+                var humanCheckUrl by rememberSaveable { mutableStateOf<String?>(null) }
+                var humanChecksDone by remember { mutableIntStateOf(0) }
+                HumanCheckHost(
+                    gate = humanCheckGate,
+                    checkUrl = humanCheckUrl,
+                    snackbarHostState = rootSnackbarHostState,
+                    onCheckUrlChange = { humanCheckUrl = it },
+                    onPageOpened = { url ->
+                        humanChecksDone++
+                        val inLibrary = navController.currentDestination?.hasRoute<LibraryRoute>() == true
+                        resumeAfterPageOpened(url, readerViewModel, if (inLibrary) libraryViewModel else null)
+                    }
+                )
+
                 LaunchedEffect(rootSnackbarHostState) {
                     for (message in shellMessages) {
                         rootSnackbarHostState.showSnackbar(message)
@@ -172,6 +193,7 @@ class MainActivity : ComponentActivity() {
                                 backOpensLibrary = false
                                 navController.navigate(LibraryRoute) { launchSingleTop = true }
                             }
+                            ReaderAccessCheck(readerUiState) { humanCheckUrl = it }
                             ReaderScreen(
                                 readerViewModel = readerViewModel,
                                 libraryViewModelProvider = { libraryViewModel },
@@ -191,6 +213,9 @@ class MainActivity : ComponentActivity() {
                         }
                         composable<ExploreRoute> {
                             val exploreViewModel: ExploreViewModel = hiltViewModel()
+                            ExploreAccessCheck(exploreViewModel, humanCheckGate, humanChecksDone) {
+                                humanCheckUrl = it
+                            }
                             ExploreScreen(
                                 exploreViewModel = exploreViewModel,
                                 libraryViewModel = libraryViewModel,

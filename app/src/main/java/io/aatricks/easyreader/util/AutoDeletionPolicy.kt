@@ -51,19 +51,19 @@ fun computeDownloadCleanup(
     val downloadsToFree = allItems.filter { item ->
         item.libraryDisplayTitle() == baseTitle &&
             item.contentType == ContentType.WEB &&
-            !areChapterUrlsMatching(item.url, currentUrl) &&
             item.isDownloaded &&
             item.hasFinishedProgress() &&
+            !areChapterUrlsMatching(item.url, currentUrl) &&
             isFarEnoughBehind(currentChapterNumber, item.resolvedChapterNumber())
     }
 
-    val inLibraryUrls = allItems.mapTo(HashSet()) { it.url }
+    val keysToKeep = allItems.mapTo(HashSet()) { chapterMatchKey(it.url) }
+    keysToKeep += chapterMatchKey(currentUrl)
     val speculativeCacheUrls = fullChapterList
         .asSequence()
         .filter { chapter ->
             chapter.url.isNotBlank() &&
-                !areChapterUrlsMatching(chapter.url, currentUrl) &&
-                inLibraryUrls.none { areChapterUrlsMatching(it, chapter.url) }
+                chapterMatchKey(chapter.url) !in keysToKeep
         }
         .filter { chapter ->
             val number = chapter.number

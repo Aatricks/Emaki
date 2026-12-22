@@ -141,6 +141,7 @@ class ReaderEndToEndTest {
 
         runTest {
             whenever(libraryRepository.libraryItems).thenReturn(MutableStateFlow(emptyList()))
+            whenever(libraryRepository.getAllItemsSnapshot()).thenReturn(emptyList())
             whenever(libraryRepository.getCurrentlyReading()).thenReturn(null)
             whenever(libraryRepository.getItemByUrl(any())).thenReturn(null)
             whenever(libraryRepository.markAsCurrentlyReading(any())).thenReturn(true)

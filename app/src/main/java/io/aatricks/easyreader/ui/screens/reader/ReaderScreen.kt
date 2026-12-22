@@ -91,9 +91,6 @@ fun ReaderScreen(
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    var showCloudflareWebView by rememberSaveable { mutableStateOf(false) }
-    var cloudflareUrl by rememberSaveable { mutableStateOf("") }
-
     var showChapterList by rememberSaveable { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     val bottomSheetState = rememberModalBottomSheetState()
@@ -111,15 +108,6 @@ fun ReaderScreen(
 
     BackHandler(enabled = !drawerState.isOpen && uiState.showControls) {
         readerViewModel.hideControls()
-    }
-
-    LaunchedEffect(uiState.error) {
-        if (uiState.error?.contains("403") == true || uiState.error?.contains("503") == true) {
-            cloudflareUrl = uiState.lastAttemptedUrl ?: uiState.content?.url ?: ""
-            if (cloudflareUrl.startsWith("http")) {
-                showCloudflareWebView = true
-            }
-        }
     }
 
     LaunchedEffect(uiState.toastMessage) {
@@ -180,17 +168,6 @@ fun ReaderScreen(
                 windowInsetsController.isAppearanceLightNavigationBars = !currentAppIsDark
             }
         }
-    }
-
-    if (showCloudflareWebView) {
-        CloudflareDialog(
-            url = cloudflareUrl,
-            onDismiss = { showCloudflareWebView = false },
-            onRetry = {
-                showCloudflareWebView = false
-                readerViewModel.retryLoad()
-            }
-        )
     }
 
     ModalNavigationDrawer(
@@ -363,13 +340,14 @@ internal fun brightnessOverlayAlpha(brightness: Float): Float =
     MAX_READER_BRIGHTNESS - brightness.coerceIn(MIN_READER_BRIGHTNESS, MAX_READER_BRIGHTNESS)
 
 @Composable
-private fun CloudflareDialog(
+internal fun CloudflareDialog(
     url: String,
     onDismiss: () -> Unit,
-    onRetry: () -> Unit
+    onPageOpened: (shownUrl: String?, html: String) -> Unit
 ): Unit {
     val context = LocalContext.current
     var webViewError by remember { mutableStateOf<String?>(null) }
+    var internalWebView by remember { mutableStateOf<WebView?>(null) }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -430,8 +408,6 @@ private fun CloudflareDialog(
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp))
                         .background(Color.White)
                 ) {
-                    var internalWebView by remember { mutableStateOf<WebView?>(null) }
-
                     DisposableEffect(Unit) {
                         onDispose {
                             internalWebView?.apply {
@@ -518,7 +494,11 @@ private fun CloudflareDialog(
                     }
 
                     Button(
-                        onClick = onRetry,
+                        onClick = {
+                            internalWebView?.let { view ->
+                                WebViewUtils.readPageHtml(view) { html -> onPageOpened(view.url, html) }
+                            }
+                        },
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Text(stringResource(R.string.common_done))

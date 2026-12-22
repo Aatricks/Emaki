@@ -6,8 +6,10 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import io.aatricks.easyreader.util.HumanCheckGate
 import io.aatricks.easyreader.util.SafeDns
 import io.aatricks.easyreader.util.SafeRedirectInterceptor
+import io.aatricks.easyreader.util.StaleAsuraLinkInterceptor
 import io.ktor.client.*
 import io.ktor.client.engine.okhttp.*
 import io.ktor.client.plugins.contentnegotiation.*
@@ -34,7 +36,7 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideOkHttpClient(@ApplicationContext context: Context): OkHttpClient {
+    fun provideOkHttpClient(@ApplicationContext context: Context, humanCheckGate: HumanCheckGate): OkHttpClient {
         val cacheDir = File(context.cacheDir, "http_cache")
         val cache = Cache(cacheDir, 50L * 1024 * 1024) // 50 MB
 
@@ -47,7 +49,10 @@ object NetworkModule {
             .followSslRedirects(false)
             .followRedirects(false)
             .certificatePinner(provideCertificatePinner())
+            .addInterceptor(StaleAsuraLinkInterceptor())
             .addInterceptor(SafeRedirectInterceptor())
+            // Innermost, so a refusal behind a redirect is reported for the URL that refused.
+            .addInterceptor(humanCheckGate)
 
         return builder.build()
     }
