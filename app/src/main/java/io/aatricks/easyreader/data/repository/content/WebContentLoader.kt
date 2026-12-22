@@ -66,7 +66,9 @@ class WebContentLoader @Suppress("LongParameterList") @Inject constructor(
         private const val MAX_SPECULATIVE_PREFETCH_ATTEMPTS = 1
         private const val MAX_DIMENSION_SNIFF_BYTES = 64 * 1024L // 64KB
         private const val FETCH_REMOTE_DIMENSIONS_DURING_INITIAL_LOAD = false
-        private const val MAX_PARSED_IMAGE_MEMO = 128
+        // The chapter list inspects a whole series in order, so a cap below its length evicts every
+        // entry before it is read again and each opening re-parses every cached page.
+        private const val MAX_PARSED_IMAGE_MEMO = 1024
         // Hard cap for HTML page bodies. Real chapter pages are < 1MB; anything larger is a
         // misbehaving scraper, a CDN error page, or a hostile response — fail loud rather
         // than allocate it whole into memory via `body.string()`.
@@ -1150,8 +1152,9 @@ class WebContentLoader @Suppress("LongParameterList") @Inject constructor(
                 .filter { it.startsWith("http") }
         }.getOrDefault(emptyList())
         val hasImageTags = document.select("img[src], image[href], image[xlink|href], source[srcset]").isNotEmpty()
-        val bodyNonEmpty = document.body().html().isNotBlank()
-        val hasMangaReaderHints = detectMangaReaderHints(document)
+        // Only consulted for a page without images; both serialize the whole document.
+        val bodyNonEmpty = urls.isEmpty() && document.body().html().isNotBlank()
+        val hasMangaReaderHints = urls.isEmpty() && detectMangaReaderHints(document)
         return ParsedImageMemo(
             mtime = htmlFile?.lastModified() ?: 0L,
             length = htmlFile?.length() ?: 0L,

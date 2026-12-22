@@ -20,11 +20,12 @@ object ChapterDocumentClassifier {
             "[class*=\"chapter-reader\"]",
             "[class*=\"manga-reader\"]"
         ).joinToString(", ")
-        val raw = document.html()
-        return document.selectFirst(selector) != null ||
-            (raw.contains("\"pages\"") && raw.contains("\"url\"") && raw.contains("/chapters/")) ||
-            (raw.contains("chapterImages") && raw.contains("[\""))
+        return document.selectFirst(selector) != null || hasInlinePageList(document.html())
     }
+
+    private fun hasInlinePageList(raw: String): Boolean =
+        (raw.contains("\"pages\"") && raw.contains("\"url\"") && raw.contains("/chapters/")) ||
+            (raw.contains("chapterImages") && raw.contains("[\""))
 
     fun isRenderableTextChapter(document: Document, elements: List<ContentElement>): Boolean {
         val hasNoMangaHints = !detectMangaReaderHints(document)

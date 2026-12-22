@@ -255,9 +255,14 @@ class WebOfflineChapterStore @Inject constructor(
         val resolvedFiles = manifest.images.associate { record ->
             record.url to fileFor(url, record.fileName)
         }
-        val validationResults = manifest.images.map { record ->
-            async { record.url to isImagePresent(resolvedFiles.getValue(record.url), record, deepValidation) }
-        }.awaitAll().toMap()
+        // Reading bytes is worth a coroutine per image. A size check is not: starting the coroutine
+        // costs more than the check, and a library open makes thousands of them.
+        val batchSize = if (deepValidation) 1 else manifest.images.size.coerceAtLeast(1)
+        val validationResults = manifest.images.chunked(batchSize).map { records ->
+            async {
+                records.map { it.url to isImagePresent(resolvedFiles.getValue(it.url), it, deepValidation) }
+            }
+        }.awaitAll().flatten().toMap()
         val onDisk = validationResults.values.count { it }
         val accountedPermanent = manifest.images.count { record ->
             record.url in fresh && validationResults[record.url] != true

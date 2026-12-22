@@ -1,5 +1,6 @@
 package io.aatricks.easyreader.data.repository
 
+import io.aatricks.easyreader.util.awaitAtMost
 import io.aatricks.easyreader.util.chapterMatchKey
 import io.aatricks.easyreader.util.isAsuraHost
 import io.aatricks.easyreader.util.TextUtils
@@ -31,7 +32,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.sync.Semaphore
@@ -513,7 +513,7 @@ class LibraryRepository @Inject constructor(
                                         )
                                     }
                                     val newUpdates = runRepoCatching("Failed to refresh updates for $baseTitle", emptyList<LibraryBatchUpdate>()) {
-                                        val details = withTimeoutOrNull(REFRESH_PER_SOURCE_TIMEOUT_MS) {
+                                        val details = repositoryScope.awaitAtMost(REFRESH_PER_SOURCE_TIMEOUT_MS) {
                                             exploreRepository.getNovelDetails(
                                                 baseNovelUrl,
                                                 sourceName
