@@ -12,6 +12,7 @@ fun inferSourceNameFromUrl(url: String): String {
     return when {
         host.contains("novelight") -> "Novelight"
         host.contains("novelfire") -> "NovelFire"
+        host.contains("wuxiaworld") -> "WuxiaWorld"
         host.contains("asura") -> "Asura Scans"
         host.contains("mangabat") || host.contains("manganato") -> "MangaBat"
         url.startsWith("http://") || url.startsWith("https://") -> "Smart Scrape"
@@ -35,6 +36,7 @@ private fun hostOf(url: String): String? =
 private fun resolveKnownHostNovelUrl(host: String, url: String): String? {
     val slug = when {
         host.contains("novelfire") -> url.split("/book/").getOrNull(1)
+        host.contains("wuxiaworld") -> url.split("/novel/").getOrNull(1)
         host.contains("asura") -> {
             url.split("/comics/").getOrNull(1)
                 ?: url.split("/series/").getOrNull(1)
@@ -45,6 +47,7 @@ private fun resolveKnownHostNovelUrl(host: String, url: String): String? {
 
     return when {
         host.contains("novelfire") -> "https://novelfire.net/book/$slug"
+        host.contains("wuxiaworld") -> "https://www.wuxiaworld.com/novel/$slug"
         host.contains("asura") -> "https://asurascans.com/comics/$slug"
         else -> "https://www.mangabats.com/manga/$slug"
     }

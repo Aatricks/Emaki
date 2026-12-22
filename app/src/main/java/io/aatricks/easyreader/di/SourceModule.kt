@@ -12,6 +12,7 @@ import io.aatricks.easyreader.data.repository.source.NovelFireSource
 import io.aatricks.easyreader.data.repository.source.NovelightSource
 import io.aatricks.easyreader.data.repository.source.NovelSource
 import io.aatricks.easyreader.data.repository.source.SmartSource
+import io.aatricks.easyreader.data.repository.source.WuxiaWorldSource
 import javax.inject.Singleton
 
 @Module
@@ -48,6 +49,14 @@ object SourceModule {
         preferencesManager: PreferencesManager,
         okHttpClient: okhttp3.OkHttpClient
     ): NovelSource = NovelightSource(preferencesManager, okHttpClient)
+
+    @Provides
+    @Singleton
+    @IntoSet
+    fun provideWuxiaWorldSource(
+        preferencesManager: PreferencesManager,
+        okHttpClient: okhttp3.OkHttpClient
+    ): NovelSource = WuxiaWorldSource(preferencesManager, okHttpClient)
 
     @Provides
     @Singleton

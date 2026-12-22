@@ -18,7 +18,7 @@ An Android reader for web novels, manga, manhwa, and local files (like PDFs and 
 
 - **Built-in scraper**: Extracts text and chapters from almost any novel site.
 - **Offline reading**: Pre-fetch and cache entire series locally.
-- **Unified search**: Search across multiple sources (like MangaBat and NovelFire) at once.
+- **Unified search**: Search across multiple sources (like MangaBat, WuxiaWorld and NovelFire) at once.
 - **Formats**: Supports web novels, manga, EPUB, PDF, and HTML.
 - **Local AI**: Summarizes chapters on-device using a local LLM.
 - **No cloud BS**: Everything is stored locally on your device.

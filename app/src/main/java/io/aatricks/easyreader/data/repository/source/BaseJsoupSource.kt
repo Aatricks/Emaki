@@ -24,7 +24,9 @@ abstract class BaseJsoupSource(
         block()
     }
 
-    protected fun getDocument(url: String): Document {
+    protected fun getDocument(url: String): Document = Jsoup.parse(fetchBody(url), url)
+
+    protected fun fetchBody(url: String): String {
         val request = okhttp3.Request.Builder()
             .url(url)
             .header("User-Agent", userAgent)
@@ -33,8 +35,7 @@ abstract class BaseJsoupSource(
 
         okHttpClient.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw java.io.IOException("Unexpected code $response")
-            val html = response.body.string()
-            return Jsoup.parse(html, url)
+            return response.body.string()
         }
     }
 
