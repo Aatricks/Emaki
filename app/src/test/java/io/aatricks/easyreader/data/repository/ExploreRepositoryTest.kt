@@ -3,11 +3,16 @@ package io.aatricks.easyreader.data.repository
 import android.content.Context
 import io.aatricks.easyreader.data.local.PreferencesManager
 import io.aatricks.easyreader.data.model.ChapterInfo
+import io.aatricks.easyreader.data.model.ExploreItem
+import io.aatricks.easyreader.data.repository.source.BrowseMode
 import io.aatricks.easyreader.data.repository.source.NovelFireSource
 import io.aatricks.easyreader.data.repository.source.NovelSource
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.kotlin.mock
 
@@ -34,6 +39,26 @@ class ExploreRepositoryTest {
 
         assertEquals(listOf("Shared"), results.map { it.title })
         assertEquals(listOf(listOf("Action"), listOf("Drama")), source.popularRequests.map { it.second })
+    }
+
+    @Test
+    fun `a dead source does not hold back the results of the others`() = runBlocking {
+        val alive = FakeNovelSource(name = "Alive", popularByTag = mapOf("" to listOf(exploreItem("A", "url-a"))))
+        val dead = object : NovelSource by FakeNovelSource(name = "Dead") {
+            override suspend fun getNovels(mode: BrowseMode, page: Int, tags: List<String>): List<ExploreItem> =
+                withContext(Dispatchers.IO) {
+                    // Blocks like an HTTP call to a host that never answers: cancelling does not stop it.
+                    runCatching { Thread.sleep(DEAD_SOURCE_MS) }
+                    emptyList()
+                }
+        }
+        val startedAt = System.nanoTime()
+
+        val outcome = ExploreRepository(mock<Context>(), setOf(alive, dead)).getNovelsDetailed()
+
+        assertEquals(listOf("A"), outcome.items.map { it.title })
+        assertEquals(listOf("Dead"), outcome.failures.map { it.sourceName })
+        assertTrue((System.nanoTime() - startedAt) / 1_000_000 < DEAD_SOURCE_MS)
     }
 
     @Test
@@ -74,6 +99,10 @@ class ExploreRepositoryTest {
         )
         assertEquals("NovelFire", source.name)
         assertEquals("https://novelfire.net", source.baseUrl)
+    }
+
+    private companion object {
+        const val DEAD_SOURCE_MS = 8_000L
     }
 
     private fun exploreItem(title: String, url: String) = io.aatricks.easyreader.data.model.ExploreItem(

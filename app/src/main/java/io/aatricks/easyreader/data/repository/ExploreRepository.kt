@@ -8,13 +8,25 @@ import io.aatricks.easyreader.data.repository.source.isSourceEnabled
 import io.aatricks.easyreader.util.inferBaseNovelUrlFromUrl
 import io.aatricks.easyreader.util.inferSourceNameFromUrl
 import io.aatricks.easyreader.util.normalizeExploreItemDetails
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import java.io.IOException
 
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
+
+private const val STRAGGLER_GRACE_MS = 2_000L
 
 /**
  * Repository for exploring and searching novels from various sources.
@@ -58,14 +70,7 @@ class ExploreRepository @Inject constructor(
 
         val normalizedTags = tags.map { it.trim() }.filter { it.isNotBlank() }.distinct()
         if (normalizedTags.size <= 1) {
-            val outcomes = activeSources.map { source ->
-                async {
-                    runCatching { source.getNovels(mode, page, normalizedTags) }.fold(
-                        onSuccess = { items -> source to Result.success(items) },
-                        onFailure = { e -> source to Result.failure(e) }
-                    )
-                }
-            }.awaitAll()
+            val outcomes = askSources(activeSources) { it.getNovels(mode, page, normalizedTags) }
 
             val items = outcomes.flatMap { (_, result) -> result.getOrDefault(emptyList()) }
             val failures = outcomes.mapNotNull { (source, result) ->
@@ -79,9 +84,9 @@ class ExploreRepository @Inject constructor(
             }
             SearchOutcome(if (sourceName == null) items.shuffled() else items, failures)
         } else {
-            val results = activeSources.map { source ->
-                async { loadNovelsWithTagIntersection(source, mode, page, normalizedTags) }
-            }.awaitAll().flatten()
+            val results = askSources(activeSources) {
+                loadNovelsWithTagIntersection(it, mode, page, normalizedTags)
+            }.flatMap { (_, result) -> result.getOrDefault(emptyList()) }
             SearchOutcome(if (sourceName == null) results.shuffled() else results, emptyList())
         }
     }
@@ -116,14 +121,7 @@ class ExploreRepository @Inject constructor(
     ): SearchOutcome = coroutineScope {
         val activeSources = filterSources(sourceName)
 
-        val outcomes = activeSources.map { source ->
-            async {
-                runCatching { source.searchNovels(query, page) }.fold(
-                    onSuccess = { items -> source to Result.success(items) },
-                    onFailure = { e -> source to Result.failure(e) }
-                )
-            }
-        }.awaitAll()
+        val outcomes = askSources(activeSources) { it.searchNovels(query, page) }
 
         val items = outcomes
             .flatMap { (_, result) -> result.getOrDefault(emptyList()) }
@@ -173,6 +171,38 @@ class ExploreRepository @Inject constructor(
 
     private fun hostOf(url: String): String? =
         runCatching { java.net.URI(url).host?.removePrefix("www.") }.getOrNull()?.takeIf { it.isNotBlank() }
+
+    /**
+     * Asks every source at once. As soon as one has something to show, the others get
+     * [STRAGGLER_GRACE_MS] more; without that a single dead site holds every result back until its
+     * connection times out. The requests run outside the caller's scope because a blocking HTTP
+     * call cannot be cancelled, and a scope would wait for it.
+     */
+    private suspend fun askSources(
+        sources: List<NovelSource>,
+        ask: suspend (NovelSource) -> List<ExploreItem>
+    ): List<Pair<NovelSource, Result<List<ExploreItem>>>> {
+        val scope = CoroutineScope(currentCoroutineContext().minusKey(Job) + SupervisorJob())
+        val firstItems = CompletableDeferred<Unit>()
+        val requests = sources.map { source ->
+            scope.async {
+                runCatching { ask(source) }.onSuccess { if (it.isNotEmpty()) firstItems.complete(Unit) }
+            }
+        }
+        scope.launch {
+            requests.joinAll()
+            firstItems.complete(Unit)
+        }
+        try {
+            firstItems.await()
+            withTimeoutOrNull(STRAGGLER_GRACE_MS) { requests.joinAll() }
+            return sources.zip(requests) { source, request ->
+                source to if (request.isCompleted) request.await() else Result.failure(IOException("No answer in time"))
+            }
+        } finally {
+            scope.cancel()
+        }
+    }
 
     private fun filterSources(sourceName: String?): List<NovelSource> {
         return if (sourceName == null) enabledSources else enabledSources.filter { it.name == sourceName }
