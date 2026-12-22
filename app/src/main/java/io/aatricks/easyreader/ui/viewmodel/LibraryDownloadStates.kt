@@ -1,11 +1,13 @@
 package io.aatricks.easyreader.ui.viewmodel
 
 import android.util.Log
+import io.aatricks.easyreader.R
 import io.aatricks.easyreader.data.model.LibraryItem
 import io.aatricks.easyreader.data.model.PrefetchResult
 import io.aatricks.easyreader.data.repository.ContentRepository
 import io.aatricks.easyreader.data.repository.DownloadStatusReconciler
 import io.aatricks.easyreader.data.repository.LibraryRepository
+import io.aatricks.easyreader.ui.UiText
 import io.aatricks.easyreader.work.ChapterDownloadQueue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -64,7 +66,11 @@ class LibraryDownloadStates(
             )
         }.onSuccess {
             refreshChapterCacheStates(listOf(item.url))
-            _retryPrompt.value = DownloadRetryPrompt("Download removed", "Re-download", listOf(item.url))
+            _retryPrompt.value = DownloadRetryPrompt(
+                message = UiText.of(R.string.msg_download_removed),
+                actionLabel = UiText.of(R.string.msg_redownload),
+                urls = listOf(item.url)
+            )
         }
     }
 
@@ -277,8 +283,8 @@ private fun failedDownloadUrls(
     .mapTo(mutableSetOf()) { it.key }
 
 private fun downloadFailurePrompt(failed: List<String>) = DownloadRetryPrompt(
-    message = if (failed.size == 1) "Download failed" else "${failed.size} downloads failed",
-    actionLabel = "Retry",
+    message = UiText.Plural(R.plurals.msg_downloads_failed, failed.size),
+    actionLabel = UiText.of(R.string.common_retry),
     urls = failed
 )
 

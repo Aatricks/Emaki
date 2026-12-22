@@ -2,6 +2,7 @@ package io.aatricks.easyreader.ui.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.aatricks.easyreader.R
 import io.aatricks.easyreader.data.model.ContentType
 import io.aatricks.easyreader.data.model.ChapterInfo
 import io.aatricks.easyreader.data.model.LibraryItem
@@ -14,6 +15,7 @@ import io.aatricks.easyreader.data.repository.ContentRepository
 import io.aatricks.easyreader.data.repository.DownloadStatusReconciler
 import io.aatricks.easyreader.data.repository.ExploreRepository
 import io.aatricks.easyreader.data.repository.LibraryRepository
+import io.aatricks.easyreader.ui.UiText
 import io.aatricks.easyreader.util.TextUtils
 import io.aatricks.easyreader.util.normalizeChapterList
 import io.aatricks.easyreader.work.ChapterDownloadQueue
@@ -25,6 +27,7 @@ import kotlinx.coroutines.Job
 import io.aatricks.easyreader.util.rethrowCancellation
 import javax.inject.Inject
 import android.util.Log
+import androidx.annotation.StringRes
 import io.aatricks.easyreader.ui.screens.DrawerNovelSections
 import io.aatricks.easyreader.ui.screens.buildDrawerNovelSections
 import io.aatricks.easyreader.ui.screens.library.FLAT_LIBRARY_SECTION
@@ -229,8 +232,8 @@ class LibraryViewModel @Inject constructor(
         val sortMode: SortMode = SortMode.LAST_READ,
         val collapsedSources: Set<String> = emptySet(),
         val isLoading: Boolean = false,
-        val error: String? = null,
-        val snackbarMessage: String? = null,
+        val error: UiText? = null,
+        val snackbarMessage: UiText? = null,
         val isSelectionMode: Boolean = false,
         val selectedIds: Set<String> = emptySet(),
         val selectedCount: Int = 0,
@@ -284,10 +287,12 @@ class LibraryViewModel @Inject constructor(
                     baseTitle = baseTitle
                 )
                 updateState {
-                    it.copy(isLoading = false, snackbarMessage = "Added \"${title.trim()}\" to library")
+                    it.copy(isLoading = false, snackbarMessage = UiText.of(R.string.msg_added, title.trim()))
                 }
             }.onFailure { e ->
-                updateState { it.copy(isLoading = false, error = "Failed to add item: ${e.message}") }
+                updateState {
+                    it.copy(isLoading = false, error = failureText(R.string.explore_add_failed, e))
+                }
             }
         }
     }
@@ -409,12 +414,12 @@ class LibraryViewModel @Inject constructor(
                     }
                 }.onFailure { e ->
                     updateState { state ->
-                        state.copy(error = "Failed to queue chapter download: ${e.message}")
+                        state.copy(error = failureText(R.string.msg_download_start_failed, e))
                     }
                 }
             }
             if (failedToQueueAny) {
-                updateState { it.copy(error = "Failed to queue download") }
+                updateState { it.copy(error = UiText.of(R.string.msg_queue_failed)) }
             }
         }
     }
@@ -463,7 +468,7 @@ class LibraryViewModel @Inject constructor(
                 updateState {
                     it.copy(
                         isLoading = false,
-                        snackbarMessage = "Added \"$addedTitle\" to library",
+                        snackbarMessage = UiText.of(R.string.msg_added, addedTitle),
                         error = null
                     )
                 }
@@ -471,7 +476,7 @@ class LibraryViewModel @Inject constructor(
                 updateState {
                     it.copy(
                         isLoading = false,
-                        error = "Failed to add item: ${e.message}"
+                        error = failureText(R.string.explore_add_failed, e)
                     )
                 }
             }
@@ -548,7 +553,7 @@ class LibraryViewModel @Inject constructor(
             }.rethrowCancellation().onFailure { e ->
                 Log.e(TAG, "Failed to open new chapter", e)
                 _openNextChapterState.value =
-                    OpenNextChapterState.Error("Failed to load new chapter: ${e.message}")
+                    OpenNextChapterState.Error(failureText(R.string.msg_open_next_failed, e))
             }
         }
     }
@@ -580,7 +585,7 @@ class LibraryViewModel @Inject constructor(
             }.onSuccess { result ->
                 updateState { it.copy(snackbarMessage = refreshResultMessage(result.updated, result.failed)) }
             }.onFailure { e ->
-                updateState { it.copy(error = "Update check failed: ${e.message}") }
+                updateState { it.copy(error = failureText(R.string.msg_update_check_failed, e)) }
             }
             reconcileDownloadedItemsOnDemand()
             _isRefreshing.value = false
@@ -601,7 +606,7 @@ class LibraryViewModel @Inject constructor(
                 }
                 updateState { it.copy(snackbarMessage = downloadQueuedMessage(items.size)) }
             }.onFailure { e ->
-                updateState { it.copy(error = "Could not start the download: ${e.message}") }
+                updateState { it.copy(error = failureText(R.string.msg_download_start_failed, e)) }
             }
         }
     }
@@ -620,7 +625,7 @@ class LibraryViewModel @Inject constructor(
                 .onFailure { e -> Log.w(TAG, "failed to clear permanent failures before retry: ${e.message}") }
             val success = downloadStates.markPendingAndEnqueue(url, replaceExisting = true)
             if (!success) {
-                updateState { it.copy(error = "Failed to queue download") }
+                updateState { it.copy(error = UiText.of(R.string.msg_queue_failed)) }
             }
         }
     }
@@ -650,7 +655,7 @@ class LibraryViewModel @Inject constructor(
     fun updateItem(item: LibraryItem): Unit {
         viewModelScope.launch {
             runCatching { repository.updateItem(item) }
-                .onFailure { e -> updateState { it.copy(error = "Failed to update item: ${e.message}") } }
+                .onFailure { e -> updateState { it.copy(error = failureText(R.string.msg_update_item_failed, e)) } }
         }
     }
 
@@ -663,7 +668,7 @@ class LibraryViewModel @Inject constructor(
     fun markAsCurrentlyReading(itemId: String): Unit {
         viewModelScope.launch {
             runCatching { repository.markAsCurrentlyReading(itemId) }
-                .onFailure { e -> updateState { it.copy(error = "Failed to mark item: ${e.message}") } }
+                .onFailure { e -> updateState { it.copy(error = failureText(R.string.msg_update_item_failed, e)) } }
         }
     }
 
@@ -774,7 +779,7 @@ class LibraryViewModel @Inject constructor(
                 }
                 repository.resetProgress(itemId)
             }.onFailure { e ->
-                updateState { it.copy(error = "Failed to reset progress: ${e.message}") }
+                updateState { it.copy(error = failureText(R.string.msg_reset_failed, e)) }
             }
         }
     }
@@ -786,7 +791,7 @@ class LibraryViewModel @Inject constructor(
                 contentRepository.clearCachesForUrls(chapters.map { it.url })
                 repository.resetProgressByBaseTitle(baseTitle)
             }.onFailure { e ->
-                updateState { it.copy(error = "Failed to reset novel progress: ${e.message}") }
+                updateState { it.copy(error = failureText(R.string.msg_reset_failed, e)) }
             }
         }
     }
@@ -800,8 +805,8 @@ class LibraryViewModel @Inject constructor(
 
 /** One-shot snackbar prompt whose action re-queues [urls]. */
 data class DownloadRetryPrompt(
-    val message: String,
-    val actionLabel: String,
+    val message: UiText,
+    val actionLabel: UiText,
     val urls: List<String>
 )
 
@@ -812,7 +817,7 @@ data class DownloadRetryPrompt(
 sealed interface OpenNextChapterState {
     data object Idle : OpenNextChapterState
     data object Loading : OpenNextChapterState
-    data class Error(val message: String) : OpenNextChapterState
+    data class Error(val message: UiText) : OpenNextChapterState
 }
 
 /**
@@ -848,19 +853,21 @@ private suspend fun adoptChapterIntoSeries(
 
 private const val OPEN_NEXT_CHAPTER_TIMEOUT_MS = 20_000L
 
-internal fun refreshResultMessage(updatedCount: Int, failedCount: Int): String {
-    val updated = when (updatedCount) {
-        0 -> "No new chapters"
-        1 -> "1 title updated"
-        else -> "$updatedCount titles updated"
+private fun failureText(@StringRes id: Int, cause: Throwable): UiText = UiText.of(id, cause.message.orEmpty())
+
+internal fun refreshResultMessage(updatedCount: Int, failedCount: Int): UiText {
+    val updated = if (updatedCount == 0) {
+        UiText.of(R.string.msg_no_new_chapters)
+    } else {
+        UiText.Plural(R.plurals.msg_titles_updated, updatedCount)
     }
-    return if (failedCount == 0) updated else "$updated, $failedCount could not be checked"
+    return if (failedCount == 0) updated else UiText.of(R.string.msg_refresh_partial, updated, failedCount)
 }
 
-internal fun downloadQueuedMessage(chapterCount: Int): String = when (chapterCount) {
-    0 -> "Nothing to download"
-    1 -> "Downloading 1 chapter"
-    else -> "Downloading $chapterCount chapters"
+internal fun downloadQueuedMessage(chapterCount: Int): UiText = if (chapterCount == 0) {
+    UiText.of(R.string.msg_nothing_to_download)
+} else {
+    UiText.Plural(R.plurals.msg_downloading_chapters, chapterCount)
 }
 
 private const val BACKFILL_CONCURRENCY = 3

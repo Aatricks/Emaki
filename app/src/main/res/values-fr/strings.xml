@@ -330,7 +330,6 @@
     <string name="explore_empty_filters_body">Essayez une autre source ou effacez vos filtres pour élargir les résultats.</string>
     <string name="explore_empty_body">Essayez une autre source ou une autre recherche.</string>
     <string name="explore_clear_filters">Effacer les filtres</string>
-    <string name="explore_popular_on">Populaire sur %1$s</string>
     <string name="explore_end_of_results">Fin des résultats</string>
     <plurals name="explore_chapter_count">
         <item quantity="one">%1$d chapitre</item>
@@ -440,4 +439,68 @@
     <string name="shell_unsupported_file_type">Emaki ne peut pas ouvrir ce type de fichier</string>
     <string name="download_notification_channel">Téléchargements de chapitres</string>
     <string name="download_notification_title">Téléchargement des chapitres</string>
+
+    <!-- Messages worded for a ViewModel -->
+    <string name="msg_added">« %1$s » ajouté à la bibliothèque</string>
+    <string name="msg_queue_failed">Impossible de lancer le téléchargement</string>
+    <string name="msg_download_start_failed">Impossible de lancer le téléchargement : %1$s</string>
+    <string name="msg_open_next_failed">Impossible de charger le nouveau chapitre : %1$s</string>
+    <string name="msg_update_check_failed">Échec de la recherche de nouveautés : %1$s</string>
+    <string name="msg_update_item_failed">Impossible de modifier cet élément : %1$s</string>
+    <string name="msg_reset_failed">Impossible de réinitialiser la progression : %1$s</string>
+    <string name="msg_remove_failed">Impossible de retirer ces éléments : %1$s</string>
+    <string name="msg_no_new_chapters">Aucun nouveau chapitre</string>
+    <plurals name="msg_titles_updated">
+        <item quantity="one">%d titre mis à jour</item>
+        <item quantity="other">%d titres mis à jour</item>
+    </plurals>
+    <string name="msg_refresh_partial">%1$s, %2$d non vérifiés</string>
+    <string name="msg_nothing_to_download">Rien à télécharger</string>
+    <plurals name="msg_downloading_chapters">
+        <item quantity="one">Téléchargement de %d chapitre</item>
+        <item quantity="other">Téléchargement de %d chapitres</item>
+    </plurals>
+    <string name="msg_download_removed">Téléchargement supprimé</string>
+    <string name="msg_redownload">Télécharger à nouveau</string>
+    <plurals name="msg_downloads_failed">
+        <item quantity="one">%d téléchargement échoué</item>
+        <item quantity="other">%d téléchargements échoués</item>
+    </plurals>
+    <string name="msg_blocked_url">Lien dangereux ou invalide bloqué</string>
+    <string name="msg_font">Police : %1$s</string>
+    <string name="msg_theme">Thème : %1$s</string>
+    <string name="msg_layout_paged">Affichage : pages</string>
+    <string name="msg_layout_scroll">Affichage : défilement</string>
+    <string name="msg_direction_rtl">Sens : de droite à gauche</string>
+    <string name="msg_direction_ltr">Sens : de gauche à droite</string>
+    <string name="msg_chapter_not_found">Chapitre introuvable (404)</string>
+    <string name="msg_next_not_found">Chapitre suivant introuvable (404)</string>
+    <string name="msg_previous_not_found">Chapitre précédent introuvable (404)</string>
+    <string name="backup_settings_exported">Réglages exportés</string>
+    <string name="backup_settings_restored">Réglages restaurés</string>
+    <string name="backup_settings_export_failed">Échec de l’export des réglages</string>
+    <string name="backup_settings_import_failed">Échec de l’import des réglages</string>
+    <plurals name="backup_library_exported">
+        <item quantity="one">%d élément exporté</item>
+        <item quantity="other">%d éléments exportés</item>
+    </plurals>
+    <string name="backup_library_export_failed">Échec de l’export de la bibliothèque</string>
+    <string name="backup_library_import_failed">Échec de l’import de la bibliothèque</string>
+    <string name="backup_failed">L’opération a échoué</string>
+    <string name="backup_imported">%1$d importés</string>
+    <plurals name="backup_duplicates">
+        <item quantity="one">%d doublon</item>
+        <item quantity="other">%d doublons</item>
+    </plurals>
+    <string name="backup_invalid">%1$d invalides</string>
+    <string name="chapter_list_title">Chapitres</string>
+    <string name="remove_download_title">Supprimer le téléchargement ?</string>
+    <string name="remove_download_body">Le chapitre reste dans votre bibliothèque, mais il faudra être en ligne pour le relire.</string>
+    <string name="status_all">Tous</string>
+    <string name="status_reading">En cours</string>
+    <string name="status_finished">Terminés</string>
+    <string name="status_unread">Non commencés</string>
+    <string name="browse_popular">Populaires</string>
+    <string name="browse_latest">Mis à jour</string>
+    <string name="browse_new">Nouveautés</string>
 </resources>

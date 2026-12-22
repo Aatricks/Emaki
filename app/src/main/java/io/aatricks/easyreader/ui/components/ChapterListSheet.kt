@@ -154,7 +154,7 @@ fun ChapterListSheet(
             verticalArrangement = Arrangement.spacedBy(EasyReaderSpacing.md)
         ) {
             Text(
-                text = "Chapters",
+                text = stringResource(R.string.chapter_list_title),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.semantics { heading() }
@@ -472,8 +472,8 @@ fun ChapterListSheet(
                     tint = MaterialTheme.colorScheme.error
                 )
             },
-            title = { Text("Remove download?") },
-            text = { Text("The chapter stays in your library but you will need to be online to read it again.") },
+            title = { Text(stringResource(R.string.remove_download_title)) },
+            text = { Text(stringResource(R.string.remove_download_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     libraryViewModel.removeDownload(item.id)

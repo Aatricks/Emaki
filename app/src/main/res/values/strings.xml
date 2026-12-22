@@ -322,7 +322,6 @@
     <string name="explore_empty_filters_body">Try another source or clear your filters to broaden the results.</string>
     <string name="explore_empty_body">Pull results from another source or try a different search.</string>
     <string name="explore_clear_filters">Clear filters</string>
-    <string name="explore_popular_on">Popular on %1$s</string>
     <string name="explore_end_of_results">End of results</string>
     <plurals name="explore_chapter_count">
         <item quantity="one">%1$d chapter</item>
@@ -431,4 +430,68 @@
     <string name="shell_unsupported_file_type">Emaki cannot open that file type</string>
     <string name="download_notification_channel">Chapter downloads</string>
     <string name="download_notification_title">Downloading chapters</string>
+
+    <!-- Messages worded for a ViewModel -->
+    <string name="msg_added">Added “%1$s” to library</string>
+    <string name="msg_queue_failed">Failed to queue download</string>
+    <string name="msg_download_start_failed">Could not start the download: %1$s</string>
+    <string name="msg_open_next_failed">Failed to load new chapter: %1$s</string>
+    <string name="msg_update_check_failed">Update check failed: %1$s</string>
+    <string name="msg_update_item_failed">Failed to update item: %1$s</string>
+    <string name="msg_reset_failed">Failed to reset progress: %1$s</string>
+    <string name="msg_remove_failed">Failed to remove items: %1$s</string>
+    <string name="msg_no_new_chapters">No new chapters</string>
+    <plurals name="msg_titles_updated">
+        <item quantity="one">%d title updated</item>
+        <item quantity="other">%d titles updated</item>
+    </plurals>
+    <string name="msg_refresh_partial">%1$s, %2$d could not be checked</string>
+    <string name="msg_nothing_to_download">Nothing to download</string>
+    <plurals name="msg_downloading_chapters">
+        <item quantity="one">Downloading %d chapter</item>
+        <item quantity="other">Downloading %d chapters</item>
+    </plurals>
+    <string name="msg_download_removed">Download removed</string>
+    <string name="msg_redownload">Re-download</string>
+    <plurals name="msg_downloads_failed">
+        <item quantity="one">%d download failed</item>
+        <item quantity="other">%d downloads failed</item>
+    </plurals>
+    <string name="msg_blocked_url">Blocked unsafe or invalid URL</string>
+    <string name="msg_font">Font: %1$s</string>
+    <string name="msg_theme">Theme: %1$s</string>
+    <string name="msg_layout_paged">Layout: Paged</string>
+    <string name="msg_layout_scroll">Layout: Scroll</string>
+    <string name="msg_direction_rtl">Direction: right to left</string>
+    <string name="msg_direction_ltr">Direction: left to right</string>
+    <string name="msg_chapter_not_found">Chapter not found (404)</string>
+    <string name="msg_next_not_found">Next chapter not found (404)</string>
+    <string name="msg_previous_not_found">Previous chapter not found (404)</string>
+    <string name="backup_settings_exported">Settings exported</string>
+    <string name="backup_settings_restored">Settings restored</string>
+    <string name="backup_settings_export_failed">Failed to export settings</string>
+    <string name="backup_settings_import_failed">Failed to import settings</string>
+    <plurals name="backup_library_exported">
+        <item quantity="one">Exported %d item</item>
+        <item quantity="other">Exported %d items</item>
+    </plurals>
+    <string name="backup_library_export_failed">Failed to export library</string>
+    <string name="backup_library_import_failed">Failed to import library</string>
+    <string name="backup_failed">Operation failed</string>
+    <string name="backup_imported">Imported %1$d</string>
+    <plurals name="backup_duplicates">
+        <item quantity="one">%d duplicate</item>
+        <item quantity="other">%d duplicates</item>
+    </plurals>
+    <string name="backup_invalid">%1$d invalid</string>
+    <string name="chapter_list_title">Chapters</string>
+    <string name="remove_download_title">Remove download?</string>
+    <string name="remove_download_body">The chapter stays in your library but you will need to be online to read it again.</string>
+    <string name="status_all">All</string>
+    <string name="status_reading">Reading</string>
+    <string name="status_finished">Finished</string>
+    <string name="status_unread">Not started</string>
+    <string name="browse_popular">Popular</string>
+    <string name="browse_latest">Latest</string>
+    <string name="browse_new">New</string>
 </resources>

@@ -50,20 +50,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import coil3.network.NetworkHeaders
 import coil3.network.httpHeaders
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import io.aatricks.easyreader.R
 import io.aatricks.easyreader.data.model.ExploreItem
+import io.aatricks.easyreader.ui.components.ErrorRow
 import io.aatricks.easyreader.ui.components.ErrorTile
 import io.aatricks.easyreader.ui.theme.EasyReaderSpacing
 import io.aatricks.easyreader.ui.theme.rememberReducedMotion
@@ -96,7 +95,7 @@ internal fun ExploreGrid(
         ) {
             if (uiState.searchFailures.isNotEmpty()) {
                 items(uiState.searchFailures, span = { GridItemSpan(maxLineSpan) }) { failure ->
-                    ErrorTile(
+                    ErrorRow(
                         message = failure.reason?.let {
                             stringResource(
                                 R.string.explore_source_unavailable_reason,
@@ -231,8 +230,6 @@ private fun FeaturedExploreCard(
     item: ExploreItem,
     onClick: () -> Unit
 ): Unit {
-    val imageRequest = rememberExploreImageRequest(item)
-
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.extraLarge,
@@ -255,11 +252,6 @@ private fun FeaturedExploreCard(
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(EasyReaderSpacing.xs)) {
-                    Text(
-                        text = stringResource(R.string.explore_popular_on, item.source),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary
-                    )
                     Text(
                         text = item.title,
                         style = MaterialTheme.typography.headlineSmall,
@@ -284,14 +276,12 @@ private fun FeaturedExploreCard(
                 }
             }
 
-            AsyncImage(
-                model = imageRequest,
-                contentDescription = null,
+            ExploreCover(
+                item = item,
                 modifier = Modifier
                     .width(128.dp)
                     .fillMaxHeight()
-                    .clip(MaterialTheme.shapes.large),
-                contentScale = ContentScale.Crop
+                    .clip(MaterialTheme.shapes.large)
             )
         }
     }
@@ -302,8 +292,6 @@ fun ExploreItemCard(
     item: ExploreItem,
     onClick: () -> Unit
 ): Unit {
-    val imageRequest = rememberExploreImageRequest(item)
-
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.large,
@@ -315,13 +303,11 @@ fun ExploreItemCard(
                     .fillMaxWidth()
                     .aspectRatio(0.78f)
             ) {
-                AsyncImage(
-                    model = imageRequest,
-                    contentDescription = null,
+                ExploreCover(
+                    item = item,
                     modifier = Modifier
                         .fillMaxSize()
-                        .clip(RoundedCornerShape(topStart = EasyReaderSpacing.lg, topEnd = EasyReaderSpacing.lg)),
-                    contentScale = ContentScale.Crop
+                        .clip(RoundedCornerShape(topStart = EasyReaderSpacing.lg, topEnd = EasyReaderSpacing.lg))
                 )
 
                 Surface(

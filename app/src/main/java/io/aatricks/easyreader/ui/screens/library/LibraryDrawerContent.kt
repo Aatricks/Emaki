@@ -37,6 +37,7 @@ import io.aatricks.easyreader.ui.components.rememberLibraryCoverImageRequest
 import androidx.hilt.navigation.compose.hiltViewModel
 import io.aatricks.easyreader.ui.viewmodel.ScrollViewModel
 import io.aatricks.easyreader.ui.ScrollRoute
+import io.aatricks.easyreader.util.TextUtils
 
 private val DRAWER_HERO_COVER_WIDTH = 56.dp
 private val DRAWER_COVER_WIDTH = 40.dp
@@ -273,7 +274,7 @@ private fun ContinueReadingCard(
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = item.libraryDisplayTitle(),
+                    text = TextUtils.titleForDisplay(item.libraryDisplayTitle()),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
@@ -354,7 +355,7 @@ private fun QuickLibraryItem(
                 verticalArrangement = Arrangement.spacedBy(EasyReaderSpacing.xxs)
             ) {
                 Text(
-                    text = item.libraryDisplayTitle(),
+                    text = TextUtils.titleForDisplay(item.libraryDisplayTitle()),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,

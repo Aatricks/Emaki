@@ -184,6 +184,7 @@ internal fun rememberReaderNestedScrollConnection(
     var pullAmount by remember { mutableFloatStateOf(0f) }
     var wasThresholdReached by remember { mutableStateOf(false) }
     var handledUserScrollStart by remember { mutableStateOf(false) }
+    var gestureStartedAtTop by remember { mutableStateOf<Boolean?>(null) }
 
     return remember(content, pagerState, listState, threshold) {
         object : NestedScrollConnection {
@@ -205,6 +206,9 @@ internal fun rememberReaderNestedScrollConnection(
 
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 val state = currentUiState
+                if (source == NestedScrollSource.UserInput && gestureStartedAtTop == null) {
+                    gestureStartedAtTop = !listState.canScrollBackward
+                }
                 if (source == NestedScrollSource.UserInput &&
                     shouldDispatchReaderScrollStart(available, handledUserScrollStart)
                 ) {
@@ -279,7 +283,9 @@ internal fun rememberReaderNestedScrollConnection(
                     val isAtTop = !listState.canScrollBackward
                     val isAtBottom = !listState.canScrollForward
 
-                    if (available.y > 0 && isAtTop && state.canNavigatePrevious) {
+                    // A drag that only arrives at the top is still reading, not a pull.
+                    val canPullPrevious = gestureStartedAtTop == true && state.canNavigatePrevious
+                    if (available.y > 0 && isAtTop && canPullPrevious) {
                         updatePullAmount(pullAmount + available.y * 0.5f)
                         return Offset(0f, available.y)
                     } else if (available.y < 0 && isAtBottom && state.canNavigateNext) {
@@ -311,6 +317,7 @@ internal fun rememberReaderNestedScrollConnection(
                 }
                 resetPullAmount()
                 handledUserScrollStart = false
+                gestureStartedAtTop = null
                 return Velocity.Zero
             }
 

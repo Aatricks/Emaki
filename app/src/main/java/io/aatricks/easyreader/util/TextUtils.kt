@@ -59,6 +59,15 @@ object TextUtils {
         Regex("(\\d+(?:\\.\\d+)?)(?!.*\\d)", RegexOption.IGNORE_CASE)
     )
 
+    /**
+     * A stored title as shown. Imports keep the file's name and older scrapes caught markup after a
+     * line break; the stored form stays as it is because library rows are grouped by it.
+     */
+    fun titleForDisplay(title: String): String {
+        val firstLine = title.trim().substringBefore('\n').trim()
+        return if (' ' in firstLine) firstLine else firstLine.replace('_', ' ').trim()
+    }
+
     private fun lastWord(s: String): String = TextHeuristics.lastWord(s)
 
     /**

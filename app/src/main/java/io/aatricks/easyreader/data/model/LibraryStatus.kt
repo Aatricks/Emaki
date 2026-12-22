@@ -1,5 +1,7 @@
 package io.aatricks.easyreader.data.model
 
+import androidx.annotation.StringRes
+import io.aatricks.easyreader.R
 import io.aatricks.easyreader.util.TextUtils
 
 const val LIBRARY_FINISHED_PROGRESS_THRESHOLD = 90
@@ -59,11 +61,11 @@ fun LibraryItem.libraryNovelKey(): String {
     return "$sourceKey::${libraryDisplayTitle()}"
 }
 
-enum class SeriesReadingStatus(val label: String) {
-    ALL("All"),
-    READING("Reading"),
-    FINISHED("Finished"),
-    UNREAD("Not started")
+enum class SeriesReadingStatus(@StringRes val labelRes: Int) {
+    ALL(R.string.status_all),
+    READING(R.string.status_reading),
+    FINISHED(R.string.status_finished),
+    UNREAD(R.string.status_unread)
 }
 
 /**

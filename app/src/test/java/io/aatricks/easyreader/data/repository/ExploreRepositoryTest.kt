@@ -62,6 +62,19 @@ class ExploreRepositoryTest {
     }
 
     @Test
+    fun `a genre spelled in two cases by two sources is listed once`() = runBlocking {
+        fun source(name: String, tag: String) = object : NovelSource by FakeNovelSource(name = name) {
+            override suspend fun getTags(): List<String> = listOf(tag)
+        }
+        val repository = ExploreRepository(
+            mock<Context>(),
+            setOf(source("One", "Gender Bender"), source("Two", "Gender bender"))
+        )
+
+        assertEquals(listOf("Gender Bender"), repository.getTags(null))
+    }
+
+    @Test
     fun `source names are filtered and details are delegated to the matching source`() = runBlocking {
         val source = FakeNovelSource(name = "TestSource")
         val repository = ExploreRepository(mock<Context>(), setOf(source))

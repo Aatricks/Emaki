@@ -37,13 +37,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import io.aatricks.easyreader.R
 import io.aatricks.easyreader.data.model.ExploreItem
 import io.aatricks.easyreader.ui.components.ErrorTile
@@ -81,19 +79,16 @@ fun ExploreItemDetailSheet(
 
 @Composable
 private fun DetailHeader(item: ExploreItem, isInLibrary: Boolean) {
-    val imageRequest = rememberExploreImageRequest(item)
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(EasyReaderSpacing.md)
     ) {
-        AsyncImage(
-            model = imageRequest,
-            contentDescription = null,
+        ExploreCover(
+            item = item,
             modifier = Modifier
                 .width(112.dp)
                 .height(160.dp)
-                .clip(MaterialTheme.shapes.large),
-            contentScale = ContentScale.Crop
+                .clip(MaterialTheme.shapes.large)
         )
 
         Column(

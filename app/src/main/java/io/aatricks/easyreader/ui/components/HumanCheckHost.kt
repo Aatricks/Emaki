@@ -9,6 +9,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import io.aatricks.easyreader.R
+import io.aatricks.easyreader.ui.UiText
 import io.aatricks.easyreader.ui.screens.CloudflareDialog
 import io.aatricks.easyreader.ui.viewmodel.ExploreViewModel
 import io.aatricks.easyreader.ui.viewmodel.LibraryViewModel
@@ -78,7 +79,7 @@ internal fun resumeAfterPageOpened(
 internal fun ReaderAccessCheck(uiState: ReaderViewModel.ReaderUiState, onBlocked: (String) -> Unit) {
     // With a chapter already on screen the refusal arrives as a toast instead of an error.
     LaunchedEffect(uiState.error, uiState.toastMessage) {
-        val error = uiState.error ?: uiState.toastMessage.orEmpty()
+        val error = uiState.error ?: (uiState.toastMessage as? UiText.Raw)?.text.orEmpty()
         if ("403" in error || "503" in error) {
             (uiState.lastAttemptedUrl ?: uiState.content?.url)
                 ?.takeIf { it.startsWith("http") }

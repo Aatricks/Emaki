@@ -2,10 +2,13 @@ package io.aatricks.easyreader.ui.viewmodel
 
 import android.content.Context
 import android.net.Uri
+import androidx.annotation.PluralsRes
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.aatricks.easyreader.R
 import io.aatricks.easyreader.data.backup.LibraryBackupManager
 import io.aatricks.easyreader.data.backup.SettingsBackupManager
 import io.aatricks.easyreader.work.LibraryUpdateWorker
@@ -36,8 +39,8 @@ class BackupViewModel @Inject constructor(
         runOp {
             settingsBackupManager.exportTo(uri)
                 .fold(
-                    onSuccess = { OpStatus.Success("Settings exported") },
-                    onFailure = { OpStatus.Error(it.userMessage("Failed to export settings")) }
+                    onSuccess = { OpStatus.Success(appContext.getString(R.string.backup_settings_exported)) },
+                    onFailure = { OpStatus.Error(it.userMessage(R.string.backup_settings_export_failed)) }
                 )
         }
     }
@@ -46,8 +49,8 @@ class BackupViewModel @Inject constructor(
         runOp {
             settingsBackupManager.importFrom(uri)
                 .fold(
-                    onSuccess = { OpStatus.Success("Settings restored") },
-                    onFailure = { OpStatus.Error(it.userMessage("Failed to import settings")) }
+                    onSuccess = { OpStatus.Success(appContext.getString(R.string.backup_settings_restored)) },
+                    onFailure = { OpStatus.Error(it.userMessage(R.string.backup_settings_import_failed)) }
                 )
         }
     }
@@ -56,8 +59,8 @@ class BackupViewModel @Inject constructor(
         runOp {
             libraryBackupManager.exportTo(uri)
                 .fold(
-                    onSuccess = { count -> OpStatus.Success("Exported $count items") },
-                    onFailure = { OpStatus.Error(it.userMessage("Failed to export library")) }
+                    onSuccess = { count -> OpStatus.Success(quantity(R.plurals.backup_library_exported, count)) },
+                    onFailure = { OpStatus.Error(it.userMessage(R.string.backup_library_export_failed)) }
                 )
         }
     }
@@ -75,16 +78,15 @@ class BackupViewModel @Inject constructor(
                             LibraryUpdateWorker.runOnce(appContext)
                         }
                         val parts = buildList {
-                            add("Imported ${summary.imported}")
+                            add(appContext.getString(R.string.backup_imported, summary.imported))
                             if (summary.duplicates > 0) {
-                                val suffix = if (summary.duplicates == 1) "" else "s"
-                                add("${summary.duplicates} duplicate$suffix")
+                                add(quantity(R.plurals.backup_duplicates, summary.duplicates))
                             }
-                            if (summary.invalid > 0) add("${summary.invalid} invalid")
+                            if (summary.invalid > 0) add(appContext.getString(R.string.backup_invalid, summary.invalid))
                         }
                         OpStatus.Success(parts.joinToString(" · "))
                     },
-                    onFailure = { OpStatus.Error(it.userMessage("Failed to import library")) }
+                    onFailure = { OpStatus.Error(it.userMessage(R.string.backup_library_import_failed)) }
                 )
         }
     }
@@ -97,11 +99,14 @@ class BackupViewModel @Inject constructor(
         _status.value = OpStatus.InProgress
         viewModelScope.launch {
             _status.value = runCatching { block() }.getOrElse {
-                OpStatus.Error(it.userMessage("Operation failed"))
+                OpStatus.Error(it.userMessage(R.string.backup_failed))
             }
         }
     }
 
-    private fun Throwable.userMessage(fallback: String): String =
-        message?.takeIf { it.isNotBlank() } ?: fallback
+    private fun Throwable.userMessage(@StringRes fallback: Int): String =
+        message?.takeIf { it.isNotBlank() } ?: appContext.getString(fallback)
+
+    private fun quantity(@PluralsRes id: Int, count: Int): String =
+        appContext.resources.getQuantityString(id, count, count)
 }

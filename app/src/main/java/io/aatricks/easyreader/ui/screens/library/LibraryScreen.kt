@@ -54,6 +54,7 @@ import io.aatricks.easyreader.ui.ExploreRoute
 import io.aatricks.easyreader.ui.SettingsRoute
 import io.aatricks.easyreader.ui.components.ChapterSummaryDropdown
 import io.aatricks.easyreader.ui.components.LoadingTile
+import io.aatricks.easyreader.ui.resolve
 import io.aatricks.easyreader.ui.theme.EasyReaderMotion
 import io.aatricks.easyreader.ui.theme.EasyReaderSpacing
 import io.aatricks.easyreader.ui.viewmodel.LibraryViewModel
@@ -119,11 +120,11 @@ fun LibraryScreen(
 
     LaunchedEffect(libraryUiState.snackbarMessage, libraryUiState.error) {
         libraryUiState.snackbarMessage?.let { msg ->
-            snackbarHostState.showSnackbar(message = msg, duration = SnackbarDuration.Short)
+            snackbarHostState.showSnackbar(message = msg.resolve(resources), duration = SnackbarDuration.Short)
             libraryViewModel.consumeSnackbarMessage()
         }
         libraryUiState.error?.let { err ->
-            snackbarHostState.showSnackbar(message = err, duration = SnackbarDuration.Short)
+            snackbarHostState.showSnackbar(message = err.resolve(resources), duration = SnackbarDuration.Short)
             libraryViewModel.consumeError()
         }
     }
@@ -144,7 +145,10 @@ fun LibraryScreen(
 
     LaunchedEffect(openNextChapterState) {
         (openNextChapterState as? OpenNextChapterState.Error)?.let { state ->
-            snackbarHostState.showSnackbar(message = state.message, duration = SnackbarDuration.Short)
+            snackbarHostState.showSnackbar(
+                message = state.message.resolve(resources),
+                duration = SnackbarDuration.Short
+            )
             libraryViewModel.consumeOpenNextChapterError()
         }
     }
@@ -152,8 +156,8 @@ fun LibraryScreen(
     LaunchedEffect(downloadRetryPrompt) {
         downloadRetryPrompt?.let { prompt ->
             val result = snackbarHostState.showSnackbar(
-                message = prompt.message,
-                actionLabel = prompt.actionLabel,
+                message = prompt.message.resolve(resources),
+                actionLabel = prompt.actionLabel.resolve(resources),
                 duration = SnackbarDuration.Short,
                 withDismissAction = true
             )
@@ -359,7 +363,7 @@ fun LibraryScreen(
                             query = searchQuery,
                             statusFilterLabel = statusFilter.takeIf {
                                 searchQuery.isBlank() && it != SeriesReadingStatus.ALL
-                            }?.label
+                            }?.let { stringResource(it.labelRes) }
                         )
                     else -> LibraryItemList(
                         uiState = libraryUiState,
@@ -420,9 +424,9 @@ private fun ReadingStatusFilterRow(
                 label = {
                     Text(
                         text = if (count > 0 || filter == SeriesReadingStatus.ALL) {
-                            stringResource(R.string.library_filter_chip_count, filter.label, count)
+                            stringResource(R.string.library_filter_chip_count, stringResource(filter.labelRes), count)
                         } else {
-                            filter.label
+                            stringResource(filter.labelRes)
                         }
                     )
                 }

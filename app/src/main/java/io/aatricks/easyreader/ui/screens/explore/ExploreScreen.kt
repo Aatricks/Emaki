@@ -386,7 +386,7 @@ private fun BrowseModeTabs(
                 shape = SegmentedButtonDefaults.itemShape(index = index, count = modes.size),
                 selected = selected == mode,
                 onClick = { onSelect(mode) },
-                label = { Text(mode.label) }
+                label = { Text(stringResource(mode.labelRes)) }
             )
         }
     }

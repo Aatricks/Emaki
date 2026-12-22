@@ -1,5 +1,6 @@
 package io.aatricks.easyreader.ui.viewmodel
 
+import io.aatricks.easyreader.R
 import io.aatricks.easyreader.data.model.ChapterInfo
 import io.aatricks.easyreader.data.model.ContentType
 import io.aatricks.easyreader.data.model.ExploreItem
@@ -11,6 +12,7 @@ import io.aatricks.easyreader.data.repository.DownloadStatusReconciler
 import io.aatricks.easyreader.data.repository.ExploreRepository
 import io.aatricks.easyreader.data.repository.LibraryRefreshResult
 import io.aatricks.easyreader.data.repository.LibraryRepository
+import io.aatricks.easyreader.ui.UiText
 import io.aatricks.easyreader.ui.screens.library.FLAT_LIBRARY_SECTION
 import io.aatricks.easyreader.work.ChapterDownloadQueue
 import kotlinx.coroutines.Dispatchers
@@ -805,7 +807,7 @@ class LibraryViewModelTest {
         activeViewModel.retryDownload(url)
         advanceUntilIdle()
         
-        assertEquals("Failed to queue download", activeViewModel.uiState.value.error)
+        assertEquals(UiText.of(R.string.msg_queue_failed), activeViewModel.uiState.value.error)
         
         val state = activeViewModel.chapterCacheStates.value[url]
         assertTrue(state == null || !state.isInProgress)
@@ -928,7 +930,7 @@ class LibraryViewModelTest {
         viewModel.fetchAndAdd(url)
         advanceUntilIdle()
 
-        assertEquals("Added \"Novel Title\" to library", viewModel.uiState.value.snackbarMessage)
+        assertEquals(UiText.of(R.string.msg_added, "Novel Title"), viewModel.uiState.value.snackbarMessage)
         assertNull(viewModel.uiState.value.error)
 
         viewModel.consumeSnackbarMessage()
@@ -959,7 +961,7 @@ class LibraryViewModelTest {
         viewModel.fetchAndAdd(url)
         advanceUntilIdle()
 
-        assertEquals("Failed to add item: Database write failed", viewModel.uiState.value.error)
+        assertEquals(UiText.of(R.string.explore_add_failed, "Database write failed"), viewModel.uiState.value.error)
         assertNull(viewModel.uiState.value.snackbarMessage)
 
         viewModel.consumeError()
@@ -1254,7 +1256,7 @@ class LibraryViewModelTest {
         viewModel.refreshUpdates()
         advanceUntilIdle()
 
-        assertEquals("2 titles updated", viewModel.uiState.value.snackbarMessage)
+        assertEquals(UiText.Plural(R.plurals.msg_titles_updated, 2), viewModel.uiState.value.snackbarMessage)
     }
 
     @Test
@@ -1266,7 +1268,7 @@ class LibraryViewModelTest {
         viewModel.refreshUpdates()
         advanceUntilIdle()
 
-        assertEquals("No new chapters, 4 could not be checked", viewModel.uiState.value.snackbarMessage)
+        assertEquals(UiText.of(R.string.msg_refresh_partial, UiText.of(R.string.msg_no_new_chapters), 4), viewModel.uiState.value.snackbarMessage)
     }
 
     @Test
@@ -1278,7 +1280,7 @@ class LibraryViewModelTest {
         viewModel.refreshUpdates()
         advanceUntilIdle()
 
-        assertEquals("No new chapters", viewModel.uiState.value.snackbarMessage)
+        assertEquals(UiText.of(R.string.msg_no_new_chapters), viewModel.uiState.value.snackbarMessage)
     }
 }
 

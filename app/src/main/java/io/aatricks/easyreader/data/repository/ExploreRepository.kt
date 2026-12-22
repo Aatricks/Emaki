@@ -98,8 +98,8 @@ class ExploreRepository @Inject constructor(
             enabledSources.map { async { it.getTags() } }
                 .awaitAll()
                 .flatten()
-                .distinct()
                 .sorted()
+                .distinctBy { it.lowercase() }
         }
     }
     

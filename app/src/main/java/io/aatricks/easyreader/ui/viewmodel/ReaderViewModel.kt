@@ -3,6 +3,7 @@ package io.aatricks.easyreader.ui.viewmodel
 import android.util.Log
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.aatricks.easyreader.R
 import io.aatricks.easyreader.data.local.PreferencesManager
 import io.aatricks.easyreader.data.model.*
 import io.aatricks.easyreader.data.repository.ChapterListCache
@@ -11,6 +12,7 @@ import io.aatricks.easyreader.data.repository.ExploreRepository
 import io.aatricks.easyreader.data.repository.ImageDimensionCacheRepository
 import io.aatricks.easyreader.data.repository.LibraryRepository
 import io.aatricks.easyreader.data.repository.findChapterItem
+import io.aatricks.easyreader.ui.UiText
 import io.aatricks.easyreader.ui.theme.AccentTheme
 import io.aatricks.easyreader.util.areChapterUrlsMatching
 import io.aatricks.easyreader.util.healCurrentChapterLabel
@@ -301,7 +303,7 @@ class ReaderViewModel @Inject constructor(
         val lastAttemptedUrl: String? = null,
         val lastFromBottom: Boolean = false,
         val lastIsExplicitNavigation: Boolean = false,
-        val toastMessage: String? = null,
+        val toastMessage: UiText? = null,
         val scrollPosition: Float = 0f,
         val scrollProgress: Int = 0,
         val scrollIndex: Int = 0,
@@ -388,7 +390,7 @@ class ReaderViewModel @Inject constructor(
             if (UrlSecurity.isSafeUrl(url)) {
                 updateState { it.copy(pendingExternalUrl = url, showExternalUrlConfirmation = true) }
             } else {
-                updateState { it.copy(toastMessage = "Blocked unsafe or invalid URL") }
+                updateState { it.copy(toastMessage = UiText.of(R.string.msg_blocked_url)) }
             }
         }
     }
@@ -418,7 +420,7 @@ class ReaderViewModel @Inject constructor(
     fun updateFontFamily(newFamily: String) {
         if (preferencesManager.fontFamily == newFamily) return
         preferencesManager.fontFamily = newFamily
-        updateState { it.copy(fontFamily = newFamily, toastMessage = "Font: $newFamily") }
+        updateState { it.copy(fontFamily = newFamily, toastMessage = UiText.of(R.string.msg_font, newFamily)) }
     }
 
     fun updateMargins(newMargins: Int) {
@@ -449,7 +451,7 @@ class ReaderViewModel @Inject constructor(
         if (preferencesManager.readerTheme == newTheme.name) return
         preferencesManager.readerTheme = newTheme.name
         val label = newTheme.name.lowercase().replaceFirstChar { it.uppercase() }
-        updateState { it.copy(readerTheme = newTheme, toastMessage = "Theme: $label") }
+        updateState { it.copy(readerTheme = newTheme, toastMessage = UiText.of(R.string.msg_theme, label)) }
     }
 
     fun clearToast() {
@@ -806,7 +808,7 @@ class ReaderViewModel @Inject constructor(
                 isLoading = false,
                 isNavigating = false,
                 error = if (keepCurrentChapter) null else result.message,
-                toastMessage = if (keepCurrentChapter) result.message else it.toastMessage
+                toastMessage = if (keepCurrentChapter) UiText.Raw(result.message) else it.toastMessage
             )
         }
     }
@@ -872,7 +874,9 @@ class ReaderViewModel @Inject constructor(
                         )
                     }
                     if (result.message.contains("404")) {
-                        val msg = if (isNext) "Next chapter not found (404)" else "Previous chapter not found (404)"
+                        val msg = UiText.of(
+                            if (isNext) R.string.msg_next_not_found else R.string.msg_previous_not_found
+                        )
                         updateState { it.copy(toastMessage = msg) }
                     } else {
                         handleLoadError(result)
@@ -1361,7 +1365,7 @@ class ReaderViewModel @Inject constructor(
             it.copy(
                 isPagedMode = newMode,
                 toastMessage = if (current != newMode)
-                    if (newMode) "Layout: Paged" else "Layout: Scroll"
+                    UiText.of(if (newMode) R.string.msg_layout_paged else R.string.msg_layout_scroll)
                 else it.toastMessage
             )
         }
@@ -1376,7 +1380,10 @@ class ReaderViewModel @Inject constructor(
         if (preferencesManager.readingDirectionRtl == isRtl && _uiState.value.isRtl == isRtl) return
         preferencesManager.readingDirectionRtl = isRtl
         updateState {
-            it.copy(isRtl = isRtl, toastMessage = if (isRtl) "Direction: RTL" else "Direction: LTR")
+            it.copy(
+                isRtl = isRtl,
+                toastMessage = UiText.of(if (isRtl) R.string.msg_direction_rtl else R.string.msg_direction_ltr)
+            )
         }
     }
 
@@ -1413,7 +1420,7 @@ class ReaderViewModel @Inject constructor(
                         )
                     }
                     if (result.message.contains("404")) {
-                        updateState { it.copy(toastMessage = "Chapter not found (404)") }
+                        updateState { it.copy(toastMessage = UiText.of(R.string.msg_chapter_not_found)) }
                     } else handleLoadError(result)
                 }
             }

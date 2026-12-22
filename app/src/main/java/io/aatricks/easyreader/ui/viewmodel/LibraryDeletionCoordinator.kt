@@ -1,7 +1,9 @@
 package io.aatricks.easyreader.ui.viewmodel
 
+import io.aatricks.easyreader.R
 import io.aatricks.easyreader.data.repository.ContentRepository
 import io.aatricks.easyreader.data.repository.LibraryRepository
+import io.aatricks.easyreader.ui.UiText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -20,7 +22,7 @@ class LibraryDeletionCoordinator(
     private val scope: CoroutineScope,
     private val repository: LibraryRepository,
     private val contentRepository: ContentRepository,
-    private val onError: (String) -> Unit,
+    private val onError: (UiText) -> Unit,
     private val onItemsRemoved: (List<String>) -> Unit,
 ) {
     private val _pendingDeletion = MutableStateFlow<Set<String>>(emptySet())
@@ -63,7 +65,7 @@ class LibraryDeletionCoordinator(
         }.onSuccess {
             onItemsRemoved(urls)
         }.onFailure { e ->
-            onError("Failed to remove items: ${e.message}")
+            onError(UiText.of(R.string.msg_remove_failed, e.message.orEmpty()))
         }
         _pendingDeletion.value = emptySet()
         pendingDeleteUrls = emptyList()
@@ -90,7 +92,7 @@ class LibraryDeletionCoordinator(
             }.onSuccess {
                 onItemsRemoved(urls)
             }.onFailure { e ->
-                onError("Failed to remove items: ${e.message}")
+                onError(UiText.of(R.string.msg_remove_failed, e.message.orEmpty()))
             }
         }
     }

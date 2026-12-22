@@ -91,6 +91,7 @@ import io.aatricks.easyreader.ui.viewmodel.SummaryViewModel
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyListState
 import io.aatricks.easyreader.data.model.SortMode
+import io.aatricks.easyreader.util.TextUtils
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -446,10 +447,10 @@ private fun NovelGroupHeader(
                 }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = title,
+                    text = TextUtils.titleForDisplay(title),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis
                 )
                 if (!isExpanded) {

@@ -27,6 +27,7 @@ import io.aatricks.easyreader.R
 import io.aatricks.easyreader.ui.theme.EasyReaderSpacing
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import io.aatricks.easyreader.util.TextUtils
 
 // Buttons grow past this when the label needs more room at a large font scale; the vertical
 // content padding is what was missing before, so the label had no slack and clipped instead.
@@ -75,7 +76,7 @@ fun TopInfoBar(
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
-                    text = novelName.ifBlank { stringResource(R.string.app_name) },
+                    text = TextUtils.titleForDisplay(novelName).ifBlank { stringResource(R.string.app_name) },
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,

@@ -3,6 +3,7 @@ package io.aatricks.easyreader.e2e
 import android.content.Context
 import androidx.compose.ui.geometry.Offset
 import androidx.test.core.app.ApplicationProvider
+import io.aatricks.easyreader.R
 import io.aatricks.easyreader.data.local.PreferencesManager
 import io.aatricks.easyreader.data.local.ReaderSettingsSnapshot
 import io.aatricks.easyreader.data.model.ChapterContent
@@ -21,6 +22,7 @@ import io.aatricks.easyreader.data.repository.ContentRepository
 import io.aatricks.easyreader.data.repository.ExploreRepository
 import io.aatricks.easyreader.data.repository.LibraryRepository
 import io.aatricks.easyreader.testutil.fakeImageDimensionCacheRepository
+import io.aatricks.easyreader.ui.UiText
 import io.aatricks.easyreader.ui.screens.shouldDispatchReaderScrollStart
 import io.aatricks.easyreader.ui.screens.buildDrawerNovelSections
 import io.aatricks.easyreader.ui.screens.countDistinctNovelTitles
@@ -602,7 +604,7 @@ class ReaderEndToEndTest {
         viewModel.requestOpenUrl("javascript:alert(1)")
         
         // Poll for background IO dispatcher work execution
-        var toast: String? = null
+        var toast: UiText? = null
         for (i in 0 until NUM_FIFTY) {
             toast = viewModel.uiState.value.toastMessage
             if (toast != null) break
@@ -610,7 +612,7 @@ class ReaderEndToEndTest {
             testDispatcher.scheduler.runCurrent()
             Thread.sleep(NUM_TEN.toLong())
         }
-        assertEquals("Blocked unsafe or invalid URL", toast)
+        assertEquals(UiText.of(R.string.msg_blocked_url), toast)
         assertFalse(viewModel.uiState.value.showExternalUrlConfirmation)
     }
 

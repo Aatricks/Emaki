@@ -30,9 +30,11 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.navigation.compose.hiltViewModel
 import io.aatricks.easyreader.R
 import io.aatricks.easyreader.ui.ScrollRoute
+import io.aatricks.easyreader.ui.resolve
 import io.aatricks.easyreader.ui.viewmodel.ScrollViewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -90,6 +92,7 @@ fun ReaderScreen(
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val resources = LocalResources.current
 
     var showChapterList by rememberSaveable { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
@@ -112,7 +115,7 @@ fun ReaderScreen(
 
     LaunchedEffect(uiState.toastMessage) {
         uiState.toastMessage?.let { message ->
-            snackbarHostState.showSnackbar(message, duration = SnackbarDuration.Short)
+            snackbarHostState.showSnackbar(message.resolve(resources), duration = SnackbarDuration.Short)
             readerViewModel.clearToast()
         }
     }
@@ -544,6 +547,7 @@ private fun ReaderContent(
  */
 @Composable
 private fun LibraryFollowUps(libraryViewModel: LibraryViewModel, snackbarHostState: SnackbarHostState) {
+    val resources = LocalResources.current
     val openNextChapterState by libraryViewModel.openNextChapterState.collectAsState()
     val downloadRetryPrompt by libraryViewModel.downloadRetryPrompt.collectAsState()
     val libraryUiState by libraryViewModel.uiState.collectAsState()
@@ -552,13 +556,13 @@ private fun LibraryFollowUps(libraryViewModel: LibraryViewModel, snackbarHostSta
     // wait, unconsumed, until the Library screen next composed and then fired out of context.
     LaunchedEffect(libraryUiState.error) {
         libraryUiState.error?.let { message ->
-            snackbarHostState.showSnackbar(message, duration = SnackbarDuration.Short)
+            snackbarHostState.showSnackbar(message.resolve(resources), duration = SnackbarDuration.Short)
             libraryViewModel.consumeError()
         }
     }
     LaunchedEffect(libraryUiState.snackbarMessage) {
         libraryUiState.snackbarMessage?.let { message ->
-            snackbarHostState.showSnackbar(message, duration = SnackbarDuration.Short)
+            snackbarHostState.showSnackbar(message.resolve(resources), duration = SnackbarDuration.Short)
             libraryViewModel.consumeSnackbarMessage()
         }
     }
@@ -567,15 +571,15 @@ private fun LibraryFollowUps(libraryViewModel: LibraryViewModel, snackbarHostSta
     }
     LaunchedEffect(openNextChapterState) {
         (openNextChapterState as? OpenNextChapterState.Error)?.let { state ->
-            snackbarHostState.showSnackbar(state.message, duration = SnackbarDuration.Short)
+            snackbarHostState.showSnackbar(state.message.resolve(resources), duration = SnackbarDuration.Short)
             libraryViewModel.consumeOpenNextChapterError()
         }
     }
     LaunchedEffect(downloadRetryPrompt) {
         downloadRetryPrompt?.let { prompt ->
             val result = snackbarHostState.showSnackbar(
-                message = prompt.message,
-                actionLabel = prompt.actionLabel,
+                message = prompt.message.resolve(resources),
+                actionLabel = prompt.actionLabel.resolve(resources),
                 duration = SnackbarDuration.Short,
                 withDismissAction = true
             )

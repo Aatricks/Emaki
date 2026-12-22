@@ -186,4 +186,10 @@ class TextUtilsTest {
 
     }
 
+    @Test
+    fun `titleForDisplay tidies file names and scraped markup only`() {
+        assertEquals("Unnamed Memory -after the end-I Polished", TextUtils.titleForDisplay("Unnamed_Memory_-after_the_end-I_Polished"))
+        assertEquals("Witch Hat Atelier", TextUtils.titleForDisplay("Witch Hat Atelier\n class="))
+        assertEquals("Re_Zero and more", TextUtils.titleForDisplay("Re_Zero and more"))
+    }
 }

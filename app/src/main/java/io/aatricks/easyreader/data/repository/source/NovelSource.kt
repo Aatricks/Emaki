@@ -1,11 +1,13 @@
 package io.aatricks.easyreader.data.repository.source
 
+import androidx.annotation.StringRes
+import io.aatricks.easyreader.R
 import io.aatricks.easyreader.data.model.ExploreItem
 
-enum class BrowseMode(val label: String) {
-    POPULAR("Popular"),
-    LATEST("Latest"),
-    NEW("New")
+enum class BrowseMode(@StringRes val labelRes: Int) {
+    POPULAR(R.string.browse_popular),
+    LATEST(R.string.browse_latest),
+    NEW(R.string.browse_new)
 }
 
 interface NovelSource {
