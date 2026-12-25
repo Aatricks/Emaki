@@ -22,6 +22,12 @@ interface NovelSource {
      */
     val version: String
 
+    /**
+     * True when search results carry an up-to-date chapter count. The update check then reads that
+     * instead of the series page.
+     */
+    val listsChapterCounts: Boolean get() = false
+
     suspend fun getPopularNovels(page: Int = 1, tags: List<String> = emptyList()): List<ExploreItem>
 
     /**

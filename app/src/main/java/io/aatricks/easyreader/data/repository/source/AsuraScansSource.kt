@@ -16,6 +16,9 @@ class AsuraScansSource @Inject constructor(
     override val baseUrl = "https://asurascans.com"
     override val version = "1.1.0"
 
+    // The site refuses the app's requests for series pages, but not for the browse grid.
+    override val listsChapterCounts = true
+
     companion object {
         private val CHAPTER_LABEL_REGEX = Regex("^(First|Latest)\\s+Chapter$", RegexOption.IGNORE_CASE)
     }

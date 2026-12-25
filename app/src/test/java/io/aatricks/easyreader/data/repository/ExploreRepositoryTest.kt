@@ -62,6 +62,23 @@ class ExploreRepositoryTest {
     }
 
     @Test
+    fun `a listed series is found although the site changed its link token`() = runBlocking {
+        val listed = exploreItem("Breakers", "https://asurascans.com/comics/breakers-6e0e08db").copy(chapterCount = 53)
+        val other = exploreItem("Breakers 2", "https://asurascans.com/comics/breakers-2-6e0e08db").copy(chapterCount = 9)
+        fun repository(counts: Boolean) = ExploreRepository(
+            mock<Context>(),
+            setOf(object : NovelSource by FakeNovelSource(name = "Asura Scans") {
+                override val listsChapterCounts = counts
+                override suspend fun searchNovels(query: String, page: Int) = listOf(other, listed)
+            })
+        )
+        val saved = "https://asurascans.com/comics/breakers-030ff47a"
+
+        assertEquals(listed, repository(counts = true).findListedSeries(saved, "Breakers", "Asura Scans"))
+        assertEquals(null, repository(counts = false).findListedSeries(saved, "Breakers", "Asura Scans"))
+    }
+
+    @Test
     fun `a genre spelled in two cases by two sources is listed once`() = runBlocking {
         fun source(name: String, tag: String) = object : NovelSource by FakeNovelSource(name = name) {
             override suspend fun getTags(): List<String> = listOf(tag)

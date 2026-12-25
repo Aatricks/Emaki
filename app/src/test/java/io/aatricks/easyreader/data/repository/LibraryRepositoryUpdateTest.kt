@@ -263,6 +263,50 @@ class LibraryRepositoryUpdateTest {
         verify(libraryDao, never()).insertItems(any())
     }
 
+    private fun refreshFinished(number: Int, total: Int, url: String = "novel", source: String = "Source1") = runBlocking {
+        val item = LibraryItem(
+            id = "row", title = "Novel Chapter $number", url = "$url/chapter/$number", currentChapter = "Ch $number",
+            baseTitle = "Novel", baseNovelUrl = url, sourceName = source, totalChapters = total, progress = 100
+        )
+        whenever(libraryDao.getAllItems()).thenReturn(flowOf(listOf(item)))
+        repository.refreshLibraryUpdates(exploreRepository)
+    }
+
+    @Test
+    fun `extra chapters do not hide the update mark`() = runBlocking {
+        val chapters = listOf("1", "1.5", "2", "2.5", "3", "3.5", "4", "5").map { ChapterInfo("Chapter $it", "novel/$it") }
+        whenever(exploreRepository.getNovelDetails("novel", "Source1"))
+            .thenReturn(ExploreItem("Novel", "novel", source = "Source1", chapters = chapters))
+
+        refreshFinished(number = 4, total = 7)
+
+        verify(libraryDao).markHasUpdates("row")
+    }
+
+    @Test
+    fun `a reader behind the known chapters gets no mark`() = runBlocking {
+        whenever(exploreRepository.getNovelDetails("novel", "Source1"))
+            .thenReturn(ExploreItem("Novel", "novel", source = "Source1", chapters = chapterList(12, "novel")))
+
+        refreshFinished(number = 5, total = 11)
+
+        verify(libraryDao, never()).markHasUpdates(any())
+    }
+
+    @Test
+    fun `a listed chapter count is enough and the series page is not requested`() = runBlocking {
+        val url = "https://asurascans.com/comics/novel-030ff47a"
+        whenever(exploreRepository.findListedSeries(url, "Novel", "Asura Scans"))
+            .thenReturn(ExploreItem("Novel", url, source = "Asura Scans", chapterCount = 11))
+
+        refreshFinished(number = 10, total = 10, url = url, source = "Asura Scans")
+
+        verify(libraryDao).updateTotalChapters("row", 11)
+        verify(libraryDao).markHasUpdates("row")
+        verify(exploreRepository, never()).getNovelDetails(any(), any())
+        Unit
+    }
+
     @Test
     fun testRefreshLibraryUpdates_partial_failure() = runBlocking {
         // Setup 2 novels, one will fail
@@ -289,7 +333,7 @@ class LibraryRepositoryUpdateTest {
     fun testRefreshLibraryUpdates_skips_old_novels() = runBlocking {
         // Setup 1 recent novel (updated recently) and 1 old novel (not updated/read recently)
         val recentCutoff = System.currentTimeMillis() - 2 * 24 * 60 * 60 * 1000L
-        val oldCutoff = System.currentTimeMillis() - 10 * 24 * 60 * 60 * 1000L
+        val oldCutoff = System.currentTimeMillis() - 40 * 24 * 60 * 60 * 1000L
 
         val recentItem = LibraryItem(
             id = "recent", title = "Recent Novel", url = "url_recent",
@@ -365,7 +409,7 @@ class LibraryRepositoryUpdateTest {
     @Test
     fun testRefreshLibraryUpdates_includes_old_but_currently_reading_novels() = runBlocking {
         // Setup 1 old novel (lastRead > 7 days ago) but currently reading
-        val oldCutoff = System.currentTimeMillis() - 10 * 24 * 60 * 60 * 1000L
+        val oldCutoff = System.currentTimeMillis() - 40 * 24 * 60 * 60 * 1000L
 
         val oldButReadingItem = LibraryItem(
             id = "old_but_reading", title = "Old Novel Reading", url = "url_old_reading",

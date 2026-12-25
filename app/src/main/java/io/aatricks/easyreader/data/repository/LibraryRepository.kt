@@ -44,7 +44,11 @@ import javax.inject.Singleton
 import android.util.Log
 
 /** [failed] counts titles whose source did not answer, so "nothing new" is not claimed for them. */
-data class LibraryRefreshResult(val updated: Int, val failed: Int)
+data class LibraryRefreshResult(
+    val updated: Int,
+    val failed: Int,
+    val updatedTitles: List<String> = emptyList()
+)
 
 /**
  * Repository for library management with Room persistence and migration from SharedPreferences
@@ -80,7 +84,7 @@ class LibraryRepository @Inject constructor(
 
     companion object {
         private const val TAG = "LibraryRepository"
-        private const val UPDATE_CHECK_THRESHOLD_DAYS = 7L
+        private const val UPDATE_CHECK_THRESHOLD_DAYS = 30L
         private const val REFRESH_PER_SOURCE_TIMEOUT_MS = 10_000L
     }
 
@@ -514,22 +518,22 @@ class LibraryRepository @Inject constructor(
                                     }
                                     val newUpdates = runRepoCatching("Failed to refresh updates for $baseTitle", emptyList<LibraryBatchUpdate>()) {
                                         val details = repositoryScope.awaitAtMost(REFRESH_PER_SOURCE_TIMEOUT_MS) {
-                                            exploreRepository.getNovelDetails(
-                                                baseNovelUrl,
-                                                sourceName
-                                            )
+                                            exploreRepository.findListedSeries(baseNovelUrl, baseTitle, sourceName)
+                                                ?: exploreRepository.getNovelDetails(baseNovelUrl, sourceName)
                                         }
                                         if (details == null) failedTitles.incrementAndGet()
-                                        if (details != null && details.chapters.isNotEmpty()) {
-                                            val sourceChapterCount = normalizeChapterList(details.chapters).size
+                                        if (details != null) {
+                                            val chapters = normalizeChapterList(details.chapters)
+                                            val sourceChapterCount = if (chapters.isEmpty()) {
+                                                details.chapterCount
+                                            } else {
+                                                chapters.size
+                                            }
                                             val previousTotalChapters = latestInLibrary.totalChapters
                                             if (sourceChapterCount > previousTotalChapters) {
                                                 val itemToMark = items.find { it.isCurrentlyReading } ?: latestInLibrary
-                                                val markerChapterNumber = itemToMark.resolvedChapterNumber()
-                                                val wasCaughtUp = previousTotalChapters > 0 &&
-                                                    markerChapterNumber != null &&
-                                                    markerChapterNumber >= previousTotalChapters.toDouble() &&
-                                                    itemToMark.hasFinishedProgress()
+                                                val wasCaughtUp =
+                                                    wasCaughtUp(itemToMark, previousTotalChapters, chapters)
                                                 items.map { item ->
                                                     val markUpdate = wasCaughtUp &&
                                                         item.id == itemToMark.id &&
@@ -582,10 +586,10 @@ class LibraryRepository @Inject constructor(
         exploreRepository: ExploreRepository,
         ignoreActivityThreshold: Boolean = false
     ): LibraryRefreshResult {
-        val before = libraryDao.getAllItemsDirect().count { it.hasUpdates }
+        val before = libraryDao.getAllItemsDirect().filter { it.hasUpdates }.mapTo(mutableSetOf()) { it.id }
         val failed = refreshLibraryUpdates(exploreRepository, ignoreActivityThreshold)
-        val updated = libraryDao.getAllItemsDirect().count { it.hasUpdates } - before
-        return LibraryRefreshResult(updated, failed)
+        val updated = libraryDao.getAllItemsDirect().filter { it.hasUpdates && it.id !in before }
+        return LibraryRefreshResult(updated.size, failed, updated.map { it.libraryDisplayTitle() }.distinct())
     }
 
     suspend fun getAllItemsSnapshot(): List<LibraryItem> = runRepoCatching("Failed to fetch all items", emptyList<LibraryItem>()) {

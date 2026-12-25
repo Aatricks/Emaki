@@ -48,6 +48,7 @@ import io.aatricks.easyreader.util.FileUtils
 import io.aatricks.easyreader.util.HumanCheckGate
 import io.aatricks.easyreader.util.UrlSecurity
 import io.aatricks.easyreader.work.LibraryUpdateWorker
+import io.aatricks.easyreader.work.NotificationPermissionRequest
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -209,6 +210,7 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                         composable<LibraryRoute> {
+                            NotificationPermissionRequest()
                             LibraryScreen(
                                 libraryViewModel = libraryViewModel,
                                 readerViewModel = readerViewModel,

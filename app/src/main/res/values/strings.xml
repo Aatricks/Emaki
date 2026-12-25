@@ -430,6 +430,11 @@
     <string name="shell_no_link_found">No link found in the shared text</string>
     <string name="shell_link_blocked">Link blocked for safety</string>
     <string name="shell_unsupported_file_type">Emaki cannot open that file type</string>
+    <string name="new_chapters_channel">New chapters</string>
+    <plurals name="new_chapters_title">
+        <item quantity="one">%d series has new chapters</item>
+        <item quantity="other">%d series have new chapters</item>
+    </plurals>
     <string name="download_notification_channel">Chapter downloads</string>
     <string name="download_notification_title">Downloading chapters</string>
 

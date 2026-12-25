@@ -5,9 +5,11 @@ import io.aatricks.easyreader.data.repository.source.BrowseMode
 import io.aatricks.easyreader.data.repository.source.NovelSource
 import io.aatricks.easyreader.data.repository.source.SmartSource
 import io.aatricks.easyreader.data.repository.source.isSourceEnabled
+import io.aatricks.easyreader.util.chapterMatchKey
 import io.aatricks.easyreader.util.inferBaseNovelUrlFromUrl
 import io.aatricks.easyreader.util.inferSourceNameFromUrl
 import io.aatricks.easyreader.util.normalizeExploreItemDetails
+import io.aatricks.easyreader.util.rethrowCancellation
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -153,6 +155,17 @@ class ExploreRepository @Inject constructor(
     suspend fun getNovelDetails(url: String, sourceName: String): ExploreItem? {
         val source = enabledSources.find { it.name == sourceName } ?: return null
         return runCatching { normalizeExploreItemDetails(source.getNovelDetails(url)) }.getOrNull()
+    }
+
+    /**
+     * The search entry of the series at [url], with its chapter count but no chapter list. Null when
+     * the source gives no counts there or the series was not found.
+     */
+    suspend fun findListedSeries(url: String, title: String, sourceName: String): ExploreItem? {
+        val source = enabledSources.find { it.name == sourceName && it.listsChapterCounts } ?: return null
+        val key = chapterMatchKey(url)
+        return runCatching { source.searchNovels(title) }.rethrowCancellation().getOrNull()
+            ?.firstOrNull { it.chapterCount > 0 && chapterMatchKey(it.url) == key }
     }
 
     /**

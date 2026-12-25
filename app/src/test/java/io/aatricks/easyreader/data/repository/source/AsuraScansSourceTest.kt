@@ -164,6 +164,7 @@ class AsuraScansSourceTest {
         items.forEach { item ->
             assertTrue("missing cover for ${item.title}: ${item.coverUrl}",
                 !item.coverUrl.isNullOrBlank() && item.coverUrl.startsWith("https://"))
+            assertTrue("missing chapter count for ${item.title}", item.chapterCount > 0)
         }
     }
 

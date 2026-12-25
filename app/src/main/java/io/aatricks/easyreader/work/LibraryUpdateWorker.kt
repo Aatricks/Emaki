@@ -43,7 +43,10 @@ class LibraryUpdateWorker(
         val deps = EntryPointAccessors.fromApplication(applicationContext, Deps::class.java)
         val ignoreThreshold = inputData.getBoolean(KEY_IGNORE_THRESHOLD, false)
         return runCatching {
-            deps.libraryRepository().refreshLibraryUpdates(deps.exploreRepository(), ignoreThreshold)
+            val result = deps.libraryRepository()
+                .refreshLibraryUpdatesAndCount(deps.exploreRepository(), ignoreThreshold)
+            // The one-off run follows an import the user has on screen.
+            if (!ignoreThreshold) notifyNewChapters(applicationContext, result.updatedTitles)
             deps.preferencesManager().lastUpdateCheckTime = System.currentTimeMillis()
             Result.success()
         }.getOrElse { e ->
